@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>LUMIÈRE</title>
+<style>
+  :root {
+    --sat: 34px;
+    --sab: 20px;
+    --bg-top: #05070e;
+    --bg-bot: #0c1224;
+    --orb-1: #312e81;
+    --orb-2: #0f172a;
+    --accent: #a5b4fc;
+    --accent-rgb: 165, 180, 252;
+    --glass: rgba(255, 255, 255, 0.055);
+    --glass-border: rgba(255, 255, 255, 0.13);
+    --glass-strong: rgba(14, 17, 28, 0.78);
+    --text-main: #f8fafc;
+    --text-muted: rgba(248, 250, 252, 0.56);
+    --serif: 'Didot', 'Bodoni MT', 'Playfair Display', Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-top);
+    color: var(--text-main);
+    font-family: var(--sans);
+  }
+
+  /* Continuous Solar-Clock Liquid Mesh Backdrop */
+  .solar-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+    overflow: hidden;
+    transition: background 1.2s ease;
+  }
+
+  .aurora-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(78px);
+    opacity: 0.48;
+    will-change: transform;
+  }
+
+  .orb-1 {
+    width: 340px;
+    height: 340px;
+    top: -90px;
+    right: -70px;
+    background: radial-gradient(circle, var(--orb-1) 0%, transparent 72%);
+    animation: floatOrb1 14s ease-in-out infinite alternate;
+  }
+
+  .orb-2 {
+    width: 380px;
+    height: 380px;
+    bottom: 60px;
+    left: -120px;
+    background: radial-gradient(circle, var(--orb-2) 0%, transparent 72%);
+    animation: floatOrb2 18s ease-in-out infinite alternate;
+  }
+
+  .orb-3 {
+    width: 240px;
+    height: 240px;
+    top: 42%;
+    right: -60px;
+    background: radial-gradient(circle, var(--accent) 0%, transparent 72%);
+    opacity: 0.16;
+    animation: floatOrb1 20s ease-in-out infinite alternate-reverse;
+  }
+
+  @keyframes floatOrb1 {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(-36px, 44px) scale(1.16); }
+  }
+  @keyframes floatOrb2 {
+    0% { transform: translate(0, 0) scale(1.05); }
+    100% { transform: translate(42px, -34px) scale(0.92); }
+  }
+
+  /* Main App Viewport */
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .screen {
+    display: none;
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding: calc(var(--sat) + 14px) 20px calc(124px + var(--sab)) 20px;
+  }
+
+  .screen.active {
+    display: block;
+    animation: fadeSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Header & Aura */
+  .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 18px;
+  }
+
+  .brand-kicker {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .screen-title {
+    font-family: var(--serif);
+    font-size: 29px;
+    font-weight: 400;
+    letter-spacing: 0.3px;
+    line-height: 1.12;
+  }
+
+  .phase-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    font-size: 11px;
+    letter-spacing: 0.6px;
+    color: var(--text-main);
+    white-space: nowrap;
+  }
+
+  .phase-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  /* Living Barrier Aura Card */
+  .aura-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 18px;
+    border-radius: 26px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.025));
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+
+  .aura-orb-wrap {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .aura-orb-core {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, #ffffff 0%, var(--accent) 42%, rgba(var(--accent-rgb), 0.15) 100%);
+    box-shadow: 0 0 26px rgba(var(--accent-rgb), 0.55), inset 0 0 12px rgba(255,255,255,0.65);
+    animation: breatheOrb 4.2s ease-in-out infinite;
+  }
+
+  @keyframes breatheOrb {
+    0%, 100% { transform: scale(0.94); opacity: 0.88; }
+    50% { transform: scale(1.06); opacity: 1; }
+  }
+
+  .aura-meta { flex: 1; min-width: 0; }
+  .aura-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.6px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .aura-stat {
+    font-size: 16px;
+    font-weight: 500;
+    margin-top: 3px;
+  }
+  .aura-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* 3D Glass Bottle Gallery */
+  .shelf-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .bottle-card {
+    position: relative;
+    border-radius: 28px;
+    padding: 16px 12px 14px;
+    background: linear-gradient(165deg, rgba(255,255,255,0.085) 0%, rgba(255,255,255,0.025) 100%);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transition: transform 0.22s ease, border-color 0.22s ease;
+    cursor: pointer;
+  }
+
+  .bottle-card:active {
+    transform: scale(0.97);
+    border-color: rgba(var(--accent-rgb), 0.45);
+  }
+
+  .bottle-stage {
+    width: 112px;
+    height: 158px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .bottle-name {
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 6px;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .bottle-count {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .bottle-pct-pill {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.34);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .bottle-pct-pill.full {
+    background: linear-gradient(135deg, #d4af37, #f3e5ab);
+    color: #111;
+    border: none;
+  }
+
+  /* Wave animation inside SVG */
+  .wave-anim-1 { animation: waveSlide 3.4s linear infinite; }
+  .wave-anim-2 { animation: waveSlideRev 4.6s linear infinite; }
+  @keyframes waveSlide {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-60px); }
+  }
+  @keyframes waveSlideRev {
+    0% { transform: translateX(-60px); }
+    100% { transform: translateX(0); }
+  }
+
+  /* Floating Liquid-Glass Bottom Dock */
+  .dock-wrap {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--sab) + 12px);
+    z-index: 40;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .dock {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--glass-strong);
+    border: 1px solid rgba(255, 255, 255, 0.17);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255,255,255,0.16);
+  }
+
+  .dock-btn {
+    width: 48px;
+    height: 44px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    transition: all 0.22s ease;
+  }
+
+  .dock-btn svg { width: 21px; height: 21px; }
+  .dock-btn span { font-size: 9px; letter-spacing: 0.4px; font-weight: 500; }
+
+  .dock-btn.active {
+    color: var(--accent);
+    background: rgba(var(--accent-rgb), 0.14);
+  }
+
+  /* Liquid Mercury Center Orb */
+  .ritual-orb-btn {
+    width: 58px;
+    height: 58px;
+    margin: -14px 6px -6px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.45);
+    background: radial-gradient(circle at 30% 25%, #ffffff 0%, var(--accent) 48%, var(--orb-1) 100%);
+    box-shadow: 0 10px 28px rgba(var(--accent-rgb), 0.5), inset 0 2px 6px rgba(255,255,255,0.8);
+    color: #070910;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .ritual-orb-btn:active { transform: scale(0.9); }
+
+  /* Full-Screen Liquid Ritual Logger Overlay */
+  .ritual-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: radial-gradient(circle at 50% 25%, rgba(var(--accent-rgb), 0.16), #05070e 68%);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: calc(var(--sat) + 14px) 22px calc(var(--sab) + 22px);
+  }
+
+  .ritual-overlay.open {
+    display: flex;
+    animation: fadeSlideIn 0.3s ease;
+  }
+
+  .ritual-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .ritual-step-badge {
+    font-size: 11px;
+    letter-spacing: 2.2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .pill-btn {
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .pill-btn.active {
+    background: rgba(var(--accent-rgb), 0.22);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .ritual-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .timer-ring-wrap {
+    position: relative;
+    width: 236px;
+    height: 236px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .timer-ring-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  .ritual-bottle-inner {
+    width: 124px;
+    height: 170px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ritual-title {
+    font-family: var(--serif);
+    font-size: 28px;
+    margin-top: 18px;
+    font-weight: 400;
+  }
+
+  .ritual-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .timer-trigger-btn {
+    margin-top: 16px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--accent-rgb), 0.45);
+    background: rgba(var(--accent-rgb), 0.1);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  /* Liquid Wave Swipe Track */
+  .swipe-track {
+    position: relative;
+    width: 100%;
+    height: 68px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .swipe-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 68px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.35), var(--accent));
+    pointer-events: none;
+  }
+
+  .swipe-thumb {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fff, var(--accent));
+    box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #05070e;
+    pointer-events: none;
+  }
+
+  .swipe-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-left: 34px;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    color: rgba(255, 255, 255, 0.82);
+    pointer-events: none;
+  }
+
+  /* Skin Mirror Screen */
+  .seg-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    margin-bottom: 16px;
+  }
+
+  .seg-tab {
+    flex: 1;
+    padding: 9px 12px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .seg-tab.active {
+    background: rgba(var(--accent-rgb), 0.2);
+    color: var(--text-main);
+  }
+
+  .mirror-viewport {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    max-height: 54vh;
+    border-radius: 28px;
+    overflow: hidden;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--glass-border);
+    touch-action: none;
+  }
+
+  .mirror-video, .mirror-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .mirror-video { transform: scaleX(-1); }
+
+  .face-guide-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .ghost-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.22;
+    pointer-events: none;
+    display: none;
+  }
+
+  .split-top-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    width: 50%;
+  }
+
+  .split-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    background: rgba(255,255,255,0.9);
+    box-shadow: 0 0 14px rgba(255,255,255,0.8);
+    pointer-events: none;
+  }
+
+  .split-handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fff, var(--accent));
+    box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #05070e;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .mirror-badge {
+    position: absolute;
+    top: 12px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(5, 7, 14, 0.65);
+    backdrop-filter: blur(10px);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    z-index: 4;
+  }
+  .mirror-badge.left { left: 12px; }
+  .mirror-badge.right { right: 12px; color: var(--accent); }
+
+  .primary-btn {
+    width: 100%;
+    padding: 15px 18px;
+    border-radius: 999px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent), #ffffff);
+    color: #070910;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(var(--accent-rgb), 0.28);
+  }
+
+  .secondary-btn {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  /* Forms & Cards */
+  .glass-card {
+    border-radius: 24px;
+    padding: 18px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    margin-bottom: 14px;
+  }
+
+  .field-label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: var(--text-muted);
+    margin-bottom: 7px;
+    margin-top: 12px;
+  }
+
+  .field-input, .field-select {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--glass-border);
+    background: rgba(0, 0, 0, 0.28);
+    color: var(--text-main);
+    font-size: 14px;
+    outline: none;
+  }
+
+  .swatch-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+
+  .swatch {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+  }
+  .swatch.active { border-color: #fff; transform: scale(1.12); }
+
+  /* Bottom Sheet Modal */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(0,0,0,0.62);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .sheet-backdrop.open { display: flex; }
+
+  .sheet-panel {
+    width: 100%;
+    max-width: 480px;
+    border-radius: 32px 32px 0 0;
+    padding: 22px 22px calc(var(--sab) + 22px);
+    background: #0d111e;
+    border-top: 1px solid rgba(255,255,255,0.18);
+    animation: slideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  /* Toast Banner */
+  .toast-banner {
+    position: fixed;
+    top: calc(var(--sat) + 10px);
+    left: 16px;
+    right: 16px;
+    z-index: 120;
+    padding: 14px 16px;
+    border-radius: 20px;
+    background: rgba(15, 20, 34, 0.94);
+    border: 1px solid rgba(var(--accent-rgb), 0.45);
+    backdrop-filter: blur(22px);
+    box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+    transform: translateY(-140%);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .toast-banner.show { transform: translateY(0); }
+  .toast-title { font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 3px; }
+  .toast-body { font-size: 12px; color: rgba(255,255,255,0.86); line-height: 1.4; }
+
+  .photo-strip {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 10px 0 4px;
+  }
+  .photo-thumb {
+    width: 58px;
+    height: 76px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1.5px solid var(--glass-border);
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="solar-bg">
+  <div class="aurora-orb orb-1"></div>
+  <div class="aurora-orb orb-2"></div>
+  <div class="aurora-orb orb-3"></div>
+</div>
+
+<div class="toast-banner" id="toastBanner">
+  <div class="toast-title" id="toastTitle">LUMIÈRE Concierge</div>
+  <div class="toast-body" id="toastBody"></div>
+</div>
+
+<div class="app-shell">
+  <!-- TAB 1: LUXURY GLASS TROPHY SHELF -->
+  <section class="screen active" id="screen-shelf">
+    <div class="top-row">
+      <div>
+        <div class="brand-kicker">LUMIÈRE ATELIER</div>
+        <h1 class="screen-title">Glass Trophy Shelf</h1>
+      </div>
+      <div class="phase-pill">
+        <span class="phase-dot"></span>
+        <span id="livePhaseText">NIGHT</span>
+      </div>
+    </div>
+
+    <div class="aura-card">
+      <div class="aura-orb-wrap">
+        <div class="aura-orb-core" id="auraOrb"></div>
+      </div>
+      <div class="aura-meta">
+        <div class="aura-label">Barrier Integrity Aura</div>
+        <div class="aura-stat" id="auraStatText">0 Rituals Today</div>
+        <div class="aura-sub" id="auraSubText">Tap the center mercury orb to begin your ritual</div>
+      </div>
+    </div>
+
+    <div class="shelf-grid" id="shelfGrid"></div>
+  </section>
+
+  <!-- TAB 2: SKIN MIRROR -->
+  <section class="screen" id="screen-mirror">
+    <div class="top-row">
+      <div>
+        <div class="brand-kicker">SKIN MIRROR</div>
+        <h1 class="screen-title">Glow Timeline</h1>
+      </div>
+      <div class="phase-pill" id="photoCountPill">0 Photos</div>
+    </div>
+
+    <div class="seg-tabs">
+      <button class="seg-tab active" id="tabCompareBtn" onclick="setMirrorMode('compare')">Split Compare</button>
+      <button class="seg-tab" id="tabCameraBtn" onclick="setMirrorMode('camera')">Daily Capture</button>
+    </div>
+
+    <!-- COMPARE VIEW -->
+    <div id="mirrorComparePane">
+      <div class="mirror-viewport" id="splitViewport">
+        <img id="compareRightImg" class="mirror-img" alt="" style="display:none;" />
+        <div id="compareEmptyState" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;">
+          <div style="font-family:var(--serif);font-size:20px;margin-bottom:6px;">Your Visual Skin Diary</div>
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.5;">Capture a daily face photo with the contour guide to compare Day 1 against Today with a liquid split-slider.</div>
+        </div>
+        <div class="split-top-layer" id="splitTopLayer" style="display:none;">
+          <img id="compareLeftImg" class="mirror-img" alt="" style="width:100vw;max-width:none;" />
+        </div>
+        <div class="split-divider" id="splitDivider" style="display:none;">
+          <div class="split-handle">↔</div>
+        </div>
+        <div class="mirror-badge left" id="leftDateBadge" style="display:none;">DAY 1</div>
+        <div class="mirror-badge right" id="rightDateBadge" style="display:none;">TODAY</div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <select class="field-select" id="selectLeftPhoto" onchange="renderCompare()" style="flex:1;"></select>
+        <select class="field-select" id="selectRightPhoto" onchange="renderCompare()" style="flex:1;"></select>
+      </div>
+
+      <div class="photo-strip" id="photoStrip"></div>
+    </div>
+
+    <!-- CAMERA CAPTURE VIEW -->
+    <div id="mirrorCameraPane" style="display:none;">
+      <div class="mirror-viewport">
+        <video id="cameraVideo" class="mirror-video" autoplay playsinline muted></video>
+        <img id="ghostOverlayImg" class="ghost-overlay" alt="" />
+        <svg class="face-guide-svg" viewBox="0 0 300 400" fill="none">
+          <ellipse cx="150" cy="185" rx="88" ry="122" stroke="rgba(255,255,255,0.65)" stroke-width="1.8" stroke-dasharray="8 8" />
+          <line x1="150" y1="63" x2="150" y2="307" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+          <line x1="62" y1="185" x2="238" y2="185" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+        </svg>
+        <div class="mirror-badge left">ALIGN FACE</div>
+        <button class="mirror-badge right" id="ghostToggleBtn" onclick="toggleGhostOverlay()" style="border:1px solid rgba(255,255,255,0.2);cursor:pointer;">Ghost: OFF</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">
+        <button class="primary-btn" onclick="captureMirrorPhoto()">Capture Today's Skin Photo</button>
+        <label class="secondary-btn" style="text-align:center;display:block;">
+          Import Photo from Gallery
+          <input type="file" accept="image/*" capture="user" style="display:none;" onchange="handleFallbackFile(event)" />
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: APOTHECARY & CRYSTAL VAULT -->
+  <section class="screen" id="screen-apothecary">
+    <div class="top-row">
+      <div>
+        <div class="brand-kicker">APOTHECARY</div>
+        <h1 class="screen-title">Craft & Vault</h1>
+      </div>
+    </div>
+
+    <div class="seg-tabs">
+      <button class="seg-tab active" id="tabCraftBtn" onclick="setApothMode('craft')">Craft Vessel</button>
+      <button class="seg-tab" id="tabVaultBtn" onclick="setApothMode('vault')">Crystal Vault</button>
+    </div>
+
+    <div id="apothCraftPane">
+      <div class="glass-card" style="display:flex;align-items:center;gap:16px;">
+        <div id="craftPreviewStage" style="width:96px;height:142px;flex-shrink:0;"></div>
+        <div style="flex:1;">
+          <div style="font-size:11px;letter-spacing:1.5px;color:var(--accent);text-transform:uppercase;">Live 3D Vessel</div>
+          <div id="craftPreviewName" style="font-size:18px;font-family:var(--serif);margin-top:4px;">Bespoke Elixir</div>
+          <div id="craftPreviewSub" style="font-size:12px;color:var(--text-muted);margin-top:2px;">Custom Active Formula</div>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <label class="field-label" style="margin-top:0;">Product Name</label>
+        <input class="field-input" id="newProdName" placeholder="e.g., Vitamin C 15% Serum" oninput="updateCraftPreview()" />
+
+        <label class="field-label">Formula / Role</label>
+        <input class="field-input" id="newProdSub" placeholder="e.g., Brightening Antioxidant" oninput="updateCraftPreview()" />
+
+        <label class="field-label">Luxury Vessel Silhouette</label>
+        <select class="field-select" id="newProdShape" onchange="updateCraftPreview()">
+          <option value="dropper">Glass Dropper Serum</option>
+          <option value="pump">Frosted Pump Cleanser</option>
+          <option value="jar">Apothecary Crystal Jar</option>
+          <option value="tube">Translucent SPF Airless Tube</option>
+        </select>
+
+        <label class="field-label">Liquid Tint</label>
+        <div class="swatch-row" id="colorSwatches"></div>
+
+        <label class="field-label">Rituals to Fill Trophy Bottle</label>
+        <select class="field-select" id="newProdTarget">
+          <option value="30">30 Rituals (1 Month)</option>
+          <option value="45">45 Rituals</option>
+          <option value="60">60 Rituals (2 Months)</option>
+        </select>
+
+        <button class="primary-btn" style="margin-top:18px;" onclick="addCustomProduct()">Place Vessel on Shelf</button>
+      </div>
+    </div>
+
+    <div id="apothVaultPane" style="display:none;">
+      <div id="vaultList" class="shelf-grid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: SKIN CONCIERGE -->
+  <section class="screen" id="screen-concierge">
+    <div class="top-row">
+      <div>
+        <div class="brand-kicker">SKIN CONCIERGE</div>
+        <h1 class="screen-title">Daily Alerts</h1>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="field-label" style="margin-top:0;">Concierge Personality</div>
+      <div class="seg-tabs" style="margin-bottom:0;">
+        <button class="seg-tab active" id="vibe-playful" onclick="setVibe('playful')">Playful</button>
+        <button class="seg-tab" id="vibe-luxury" onclick="setVibe('luxury')">Luxury Spa</button>
+        <button class="seg-tab" id="vibe-ruthless" onclick="setVibe('ruthless')">Ruthless</button>
+      </div>
+    </div>
+
+    <div id="conciergeSlots"></div>
+
+    <div class="glass-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div class="field-label" style="margin:0;">Solar-Clock 24h Preview</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:3px;" id="solarPreviewLabel">Synced to Live Clock</div>
+        </div>
+        <button class="pill-btn" id="solarLiveToggle" onclick="resetSolarLive()">Live Clock</button>
+      </div>
+      <input type="range" min="0" max="1439" value="940" id="solarRange" oninput="previewSolarMinute(this.value)" style="width:100%;margin-top:14px;accent-color:var(--accent);" />
+    </div>
+  </section>
+</div>
+
+<!-- FLOATING LIQUID-GLASS DOCK -->
+<div class="dock-wrap">
+  <nav class="dock">
+    <button class="dock-btn active" id="nav-shelf" onclick="switchTab('shelf')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3h6M10 3v5l-4 7a3 3 0 0 0 2.6 4.5h6.8A3 3 0 0 0 18 15l-4-7V3"/></svg>
+      <span>Shelf</span>
+    </button>
+    <button class="dock-btn" id="nav-mirror" onclick="switchTab('mirror')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="11" r="7"/><path d="M8 21h8M12 18v3"/></svg>
+      <span>Mirror</span>
+    </button>
+
+    <button class="ritual-orb-btn" onclick="openRitualLogger()" aria-label="Begin Ritual">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.1 6.4L20.5 10.5l-6.4 2.1L12 19l-2.1-6.4L3.5 10.5l6.4-2.1L12 2z"/></svg>
+    </button>
+
+    <button class="dock-btn" id="nav-apothecary" onclick="switchTab('apothecary')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+      <span>Craft</span>
+    </button>
+    <button class="dock-btn" id="nav-concierge" onclick="switchTab('concierge')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span>Alerts</span>
+    </button>
+  </nav>
+</div>
+
+<!-- DEDICATED FULL-SCREEN LIQUID RITUAL LOGGER -->
+<div class="ritual-overlay" id="ritualOverlay">
+  <div class="ritual-top">
+    <div class="ritual-step-badge" id="ritualStepBadge">STEP 1 OF 4</div>
+    <div style="display:flex;gap:8px;">
+      <button class="pill-btn" id="survivalToggleBtn" onclick="toggleSurvivalMode()">Survival Mode</button>
+      <button class="pill-btn" onclick="closeRitualLogger()">Close</button>
+    </div>
+  </div>
+
+  <div class="ritual-center" id="ritualStageContent">
+    <div class="timer-ring-wrap">
+      <svg class="timer-ring-svg" viewBox="0 0 220 220">
+        <circle cx="110" cy="110" r="100" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4" />
+        <circle id="timerRingProgress" cx="110" cy="110" r="100" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="628.3" stroke-dashoffset="0" />
+      </svg>
+      <div class="ritual-bottle-inner" id="ritualBottleStage"></div>
+    </div>
+    <div class="ritual-title" id="ritualProdName">Velvet Cleanser</div>
+    <div class="ritual-sub" id="ritualProdSub">Gentle Amino Wash</div>
+    <button class="timer-trigger-btn" id="timerTriggerBtn" onclick="toggleRitualTimer()">Start 60s Ritual Timer</button>
+  </div>
+
+  <!-- Completion Feel Check (Hidden until final step) -->
+  <div class="ritual-center" id="ritualCompleteContent" style="display:none;">
+    <div style="font-size:12px;letter-spacing:2.5px;color:var(--accent);text-transform:uppercase;margin-bottom:8px;">RITUAL SEALED</div>
+    <div style="font-family:var(--serif);font-size:32px;margin-bottom:10px;">Barrier Restored</div>
+    <div style="font-size:13px;color:var(--text-muted);margin-bottom:26px;max-width:280px;line-height:1.5;">Your luxury vessels have been infused. How does your skin feel right now?</div>
+    <div class="glass-card" style="width:100%;">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-bottom:10px;">
+        <span>Dry / Tight</span>
+        <span>Balanced</span>
+        <span style="color:var(--accent);">Dewy Glass</span>
+      </div>
+      <input type="range" min="1" max="100" value="80" id="skinFeelSlider" style="width:100%;accent-color:var(--accent);" />
+    </div>
+    <button class="primary-btn" style="margin-top:10px;" onclick="finishAndCloseRitual()">Watch Bottles Rise</button>
+  </div>
+
+  <div class="swipe-track" id="swipeTrack">
+    <div class="swipe-fill" id="swipeFill"></div>
+    <div class="swipe-thumb" id="swipeThumb">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+    </div>
+    <div class="swipe-label" id="swipeLabel">Swipe liquid wave to infuse</div>
+  </div>
+</div>
+
+<!-- GLASS BOTTLE INSPECTOR BOTTOM SHEET -->
+<div class="sheet-backdrop" id="inspectorSheet" onclick="if(event.target===this) closeInspector()">
+  <div class="sheet-panel" id="inspectorBody"></div>
+</div>
+
+<script>
+/* =========================================================
+   1. PERSISTENT STATE & DEFAULT LUXURY ROUTINE
+   ========================================================= */
+const STORAGE_KEY = 'lumiere_v2_state';
+
+const DEFAULT_STATE = {
+  products: [
+    { id: 'p1', name: 'Velvet Cleanser', sub: 'Gentle Amino Wash', shape: 'pump', color: '#7dd3fc', count: 8, target: 30, essential: true },
+    { id: 'p2', name: 'Niacinamide 10%', sub: 'Pore & Glow Serum', shape: 'dropper', color: '#fde68a', count: 14, target: 30, essential: false },
+    { id: 'p3', name: 'Ceramide Cloud', sub: 'Barrier Moisturizer', shape: 'jar', color: '#f1f5f9', count: 11, target: 30, essential: true },
+    { id: 'p4', name: 'Solar Shield', sub: 'Invisible SPF 50+', shape: 'tube', color: '#fdba74', count: 6, target: 30, essential: false }
+  ],
+  vault: [],
+  logs: [],
+  streak: 1,
+  vibe: 'playful',
+  times: { MORNING: '07:30', UV_10AM: '10:00', BATH_2PM: '14:00', NIGHT: '22:00' }
+};
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return Object.assign({}, DEFAULT_STATE, JSON.parse(raw));
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function haptic(type) {
+  if (window.AndroidBridge && window.AndroidBridge.haptic) {
+    window.AndroidBridge.haptic(type);
+  } else if (navigator.vibrate) {
+    navigator.vibrate(type === 'success' ? [20, 40, 30] : 14);
+  }
+}
+
+/* Soft Web Audio Crystalline Drop Chime */
+function playDropChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(980, ctx.currentTime + 0.16);
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.36);
+  } catch (e) {}
+}
+
+function showToast(title, body) {
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastBody').textContent = body;
+  const el = document.getElementById('toastBanner');
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), 4200);
+}
+
+/* =========================================================
+   2. CONTINUOUS 6-PHASE SOLAR-CLOCK ENGINE (1,440 MIN)
+   ========================================================= */
+const SOLAR_ANCHORS = [
+  { m: 0,    name: 'Night',         top: [5,7,14],    bot: [12,18,36],  o1: [49,46,129],  o2: [15,23,42],  acc: [165,180,252] },
+  { m: 300,  name: 'Early Morning', top: [27,18,27],  bot: [47,28,37],  o1: [224,159,125],o2: [139,90,110],acc: [246,194,163] },
+  { m: 480,  name: 'Late Morning',  top: [19,27,36],  bot: [29,45,62],  o1: [245,188,92], o2: [56,189,248],acc: [253,230,138] },
+  { m: 690,  name: 'Afternoon',     top: [13,27,34],  bot: [20,44,54],  o1: [45,212,191], o2: [2,132,199], acc: [103,232,249] },
+  { m: 990,  name: 'Dusk',          top: [30,16,24],  bot: [50,21,35],  o1: [249,115,22], o2: [147,51,234],acc: [251,146,60]  },
+  { m: 1140, name: 'Evening',       top: [12,15,29],  bot: [23,22,46],  o1: [99,102,241], o2: [202,138,4], acc: [229,193,123] },
+  { m: 1320, name: 'Night',         top: [5,7,14],    bot: [12,18,36],  o1: [49,46,129],  o2: [15,23,42],  acc: [165,180,252] },
+  { m: 1440, name: 'Night',         top: [5,7,14],    bot: [12,18,36],  o1: [49,46,129],  o2: [15,23,42],  acc: [165,180,252] }
+];
+
+let solarOverrideMinute = null;
+
+function lerpArr(a, b, t) {
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * t),
+    Math.round(a[1] + (b[1] - a[1]) * t),
+    Math.round(a[2] + (b[2] - a[2]) * t)
+  ];
+}
+
+function rgbStr(c) { return `rgb(${c[0]}, ${c[1]}, ${c[2]})`; }
+
+function applySolarClock() {
+  const now = new Date();
+  const min = solarOverrideMinute !== null ? solarOverrideMinute : (now.getHours() * 60 + now.getMinutes());
+  let a1 = SOLAR_ANCHORS[0], a2 = SOLAR_ANCHORS[1], t = 0;
+  for (let i = 0; i < SOLAR_ANCHORS.length - 1; i++) {
+    if (min >= SOLAR_ANCHORS[i].m && min <= SOLAR_ANCHORS[i+1].m) {
+      a1 = SOLAR_ANCHORS[i];
+      a2 = SOLAR_ANCHORS[i+1];
+      t = (min - a1.m) / Math.max(1, a2.m - a1.m);
+      break;
+    }
+  }
+  const top = lerpArr(a1.top, a2.top, t);
+  const bot = lerpArr(a1.bot, a2.bot, t);
+  const o1 = lerpArr(a1.o1, a2.o1, t);
+  const o2 = lerpArr(a1.o2, a2.o2, t);
+  const acc = lerpArr(a1.acc, a2.acc, t);
+
+  const root = document.documentElement.style;
+  root.setProperty('--bg-top', rgbStr(top));
+  root.setProperty('--bg-bot', rgbStr(bot));
+  root.setProperty('--orb-1', rgbStr(o1));
+  root.setProperty('--orb-2', rgbStr(o2));
+  root.setProperty('--accent', rgbStr(acc));
+  root.setProperty('--accent-rgb', `${acc[0]}, ${acc[1]}, ${acc[2]}`);
+
+  const hh = String(Math.floor(min / 60)).padStart(2, '0');
+  const mm = String(Math.floor(min % 60)).padStart(2, '0');
+  const phase = t < 0.5 ? a1.name : a2.name;
+  document.getElementById('livePhaseText').textContent = `${phase.toUpperCase()} • ${hh}:${mm}`;
+
+  const range = document.getElementById('solarRange');
+  if (solarOverrideMinute === null && range) range.value = min;
+}
+
+function previewSolarMinute(val) {
+  solarOverrideMinute = Number(val);
+  const hh = String(Math.floor(solarOverrideMinute / 60)).padStart(2, '0');
+  const mm = String(Math.floor(solarOverrideMinute % 60)).padStart(2, '0');
+  document.getElementById('solarPreviewLabel').textContent = `Previewing ${hh}:${mm}`;
+  applySolarClock();
+}
+
+function resetSolarLive() {
+  solarOverrideMinute = null;
+  document.getElementById('solarPreviewLabel').textContent = 'Synced to Live Clock';
+  applySolarClock();
+}
+
+/* =========================================================
+   3. PHOTOREALISTIC 3D TRANSPARENT GLASS BOTTLE RENDERER
+   ========================================================= */
+function buildBottleSVG(prod, uid) {
+  const pct = Math.min(1, Math.max(0, prod.count / Math.max(1, prod.target)));
+  const color = prod.color || '#7dd3fc';
+  const shape = prod.shape || 'dropper';
+
+  let bodyY = 48, bodyH = 112, bodyX = 28, bodyW = 64, rx = 16;
+  let capMarkup = '';
+  let pipetteMarkup = '';
+
+  if (shape === 'dropper') {
+    bodyY = 52; bodyH = 108; bodyX = 28; bodyW = 64; rx = 18;
+    capMarkup = `
+      <rect x="46" y="14" width="28" height="22" rx="12" fill="url(#capDark_${uid})" />
+      <rect x="41" y="34" width="38" height="14" rx="3" fill="url(#goldTrim_${uid})" />
+      <rect x="47" y="48" width="26" height="5" fill="rgba(255,255,255,0.22)" />
+    `;
+    pipetteMarkup = `<rect x="57.5" y="54" width="5" height="84" rx="2.5" fill="rgba(255,255,255,0.18)" />`;
+  } else if (shape === 'pump') {
+    bodyY = 46; bodyH = 114; bodyX = 29; bodyW = 62; rx = 15;
+    capMarkup = `
+      <rect x="54" y="21" width="12" height="14" fill="url(#capDark_${uid})" />
+      <rect x="52" y="17" width="32" height="8" rx="4" fill="url(#capDark_${uid})" />
+      <rect x="43" y="34" width="34" height="12" rx="4" fill="url(#goldTrim_${uid})" />
+    `;
+  } else if (shape === 'jar') {
+    bodyY = 66; bodyH = 92; bodyX = 16; bodyW = 88; rx = 20;
+    capMarkup = `
+      <rect x="20" y="42" width="80" height="20" rx="8" fill="url(#capDark_${uid})" />
+      <rect x="20" y="59" width="80" height="4" fill="url(#goldTrim_${uid})" />
+    `;
+  } else {
+    bodyY = 44; bodyH = 116; bodyX = 31; bodyW = 58; rx = 14;
+    capMarkup = `
+      <rect x="42" y="24" width="36" height="18" rx="6" fill="url(#capDark_${uid})" />
+      <rect x="45" y="40" width="30" height="4" fill="url(#goldTrim_${uid})" />
+    `;
+  }
+
+  const innerH = bodyH - 8;
+  const fillH = innerH * pct;
+  const surfaceY = (bodyY + bodyH - 4) - fillH;
+
+  return `
+  <svg viewBox="0 0 120 176" width="100%" height="100%" style="overflow:visible;">
+    <defs>
+      <linearGradient id="capDark_${uid}" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#18181b"/>
+        <stop offset="45%" stop-color="#4b5563"/>
+        <stop offset="100%" stop-color="#0f172a"/>
+      </linearGradient>
+      <linearGradient id="goldTrim_${uid}" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#8a6d3b"/>
+        <stop offset="50%" stop-color="#f3e5ab"/>
+        <stop offset="100%" stop-color="#7c5e2b"/>
+      </linearGradient>
+      <linearGradient id="glassBody_${uid}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="rgba(255,255,255,0.22)"/>
+        <stop offset="40%" stop-color="rgba(255,255,255,0.04)"/>
+        <stop offset="100%" stop-color="rgba(255,255,255,0.14)"/>
+      </linearGradient>
+      <linearGradient id="liqGrad_${uid}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${color}" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="${color}" stop-opacity="0.58"/>
+      </linearGradient>
+      <radialGradient id="floorGlow_${uid}" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="${color}" stop-opacity="0.55"/>
+        <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+      </radialGradient>
+      <clipPath id="vesselClip_${uid}">
+        <rect x="${bodyX+2}" y="${bodyY+2}" width="${bodyW-4}" height="${bodyH-4}" rx="${rx-2}" />
+      </clipPath>
+    </defs>
+
+    <!-- Caustic Shelf Glow -->
+    <ellipse cx="60" cy="${bodyY + bodyH + 6}" rx="${bodyW * 0.58}" ry="10" fill="url(#floorGlow_${uid})" />
+
+    <!-- Metallic Cap -->
+    ${capMarkup}
+
+    <!-- Transparent Outer Glass Vessel -->
+    <rect x="${bodyX}" y="${bodyY}" width="${bodyW}" height="${bodyH}" rx="${rx}" fill="url(#glassBody_${uid})" stroke="rgba(255,255,255,0.34)" stroke-width="1.4" />
+
+    <!-- Internal Pipette (for dropper) -->
+    ${pipetteMarkup}
+
+    <!-- Animated Liquid Fill -->
+    ${pct > 0.005 ? `
+      <g clip-path="url(#vesselClip_${uid})">
+        <g class="wave-anim-2" opacity="0.45">
+          <path d="M ${bodyX-20} ${surfaceY+2} Q ${bodyX+10} ${surfaceY-5} ${bodyX+40} ${surfaceY+2} T ${bodyX+100} ${surfaceY+2} T ${bodyX+160} ${surfaceY+2} L ${bodyX+160} ${bodyY+bodyH+10} L ${bodyX-20} ${bodyY+bodyH+10} Z" fill="${color}" />
+        </g>
+        <g class="wave-anim-1">
+          <path d="M ${bodyX-20} ${surfaceY} Q ${bodyX+10} ${surfaceY+5} ${bodyX+40} ${surfaceY} T ${bodyX+100} ${surfaceY} T ${bodyX+160} ${surfaceY} L ${bodyX+160} ${bodyY+bodyH+10} L ${bodyX-20} ${bodyY+bodyH+10} Z" fill="url(#liqGrad_${uid})" />
+        </g>
+        <circle cx="${bodyX + bodyW*0.32}" cy="${surfaceY + fillH*0.45}" r="2.2" fill="rgba(255,255,255,0.55)" />
+        <circle cx="${bodyX + bodyW*0.68}" cy="${surfaceY + fillH*0.65}" r="1.5" fill="rgba(255,255,255,0.45)" />
+      </g>
+    ` : ''}
+
+    <!-- Thick Crystal Base Refraction -->
+    <rect x="${bodyX+5}" y="${bodyY + bodyH - 8}" width="${bodyW-10}" height="5" rx="2.5" fill="rgba(255,255,255,0.28)" />
+
+    <!-- Specular Glass Highlights -->
+    <rect x="${bodyX+6}" y="${bodyY+10}" width="5" height="${bodyH-24}" rx="2.5" fill="rgba(255,255,255,0.34)" />
+    <rect x="${bodyX+bodyW-9}" y="${bodyY+16}" width="2.2" height="${bodyH-34}" rx="1.1" fill="rgba(255,255,255,0.18)" />
+  </svg>`;
+}
+
+/* =========================================================
+   4. RENDER SHELF & BOTTLE INSPECTOR (NO LOGGING ON TAP)
+   ========================================================= */
+function renderShelf() {
+  const grid = document.getElementById('shelfGrid');
+  grid.innerHTML = state.products.map((p, idx) => {
+    const pct = Math.min(100, Math.round((p.count / Math.max(1, p.target)) * 100));
+    const isFull = p.count >= p.target;
+    return `
+      <div class="bottle-card" onclick="openInspector('${p.id}')">
+        <div class="bottle-pct-pill ${isFull ? 'full' : ''}">${isFull ? '100% ★' : pct + '%'}</div>
+        <div class="bottle-stage">${buildBottleSVG(p, 'shelf_' + idx)}</div>
+        <div class="bottle-name">${p.name}</div>
+        <div class="bottle-count">${p.count} / ${p.target} rituals</div>
+      </div>
+    `;
+  }).join('');
+
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayLogs = state.logs.filter(l => l.date === todayKey).length;
+  document.getElementById('auraStatText').textContent = `${todayLogs} Ritual${todayLogs === 1 ? '' : 's'} Today • ${state.streak}d Momentum`;
+  document.getElementById('auraSubText').textContent = todayLogs > 0
+    ? 'Barrier luminous. Tap any vessel to inspect.'
+    : 'Tap the center mercury orb to begin your ritual';
+}
+
+function openInspector(id) {
+  const p = state.products.find(x => x.id === id);
+  if (!p) return;
+  haptic('light');
+  const pct = Math.min(100, Math.round((p.count / Math.max(1, p.target)) * 100));
+  const isFull = p.count >= p.target;
+  document.getElementById('inspectorBody').innerHTML = `
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:18px;">
+      <div style="width:84px;height:124px;flex-shrink:0;">${buildBottleSVG(p, 'insp_' + p.id)}</div>
+      <div style="flex:1;">
+        <div style="font-size:11px;letter-spacing:1.8px;color:var(--accent);text-transform:uppercase;">Visual Trophy Vessel</div>
+        <div style="font-family:var(--serif);font-size:24px;margin-top:4px;">${p.name}</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">${p.sub}</div>
+        <div style="font-size:13px;margin-top:10px;color:#fff;"><strong>${p.count} / ${p.target}</strong> rituals (${pct}% full)</div>
+      </div>
+    </div>
+    ${isFull ? `<button class="primary-btn" style="margin-bottom:10px;" onclick="graduateToVault('${p.id}')">Seal & Move to Crystal Vault ★</button>` : ''}
+    <div style="display:flex;gap:10px;">
+      <button class="secondary-btn" onclick="deleteProduct('${p.id}')" style="color:#fda4af;border-color:rgba(253,164,175,0.28);">Remove</button>
+      <button class="secondary-btn" onclick="closeInspector()">Done</button>
+    </div>
+  `;
+  document.getElementById('inspectorSheet').classList.add('open');
+}
+
+function closeInspector() {
+  document.getElementById('inspectorSheet').classList.remove('open');
+}
+
+function graduateToVault(id) {
+  const p = state.products.find(x => x.id === id);
+  if (!p) return;
+  state.vault.unshift({
+    ...p,
+    completedOn: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  });
+  p.count = 0;
+  saveState();
+  haptic('success');
+  playDropChime();
+  closeInspector();
+  renderShelf();
+  renderVault();
+  showToast('Trophy Sealed ★', `${p.name} moved to your Crystal Vault. A fresh crystal bottle is ready on your shelf.`);
+}
+
+function deleteProduct(id) {
+  state.products = state.products.filter(x => x.id !== id);
+  saveState();
+  closeInspector();
+  renderShelf();
+}
+
+/* =========================================================
+   5. DEDICATED LIQUID RITUAL LOGGER (ZERO CHECKBOXES)
+   ========================================================= */
+let ritualQueue = [];
+let ritualIdx = 0;
+let ritualCompletedIds = [];
+let survivalMode = false;
+let timerInterval = null;
+let timerSeconds = 60;
+
+function openRitualLogger() {
+  if (!state.products.length) {
+    showToast('Shelf Empty', 'Add at least one product in the Craft tab first.');
+    return;
+  }
+  haptic('medium');
+  survivalMode = false;
+  document.getElementById('survivalToggleBtn').classList.remove('active');
+  startRitualQueue();
+  document.getElementById('ritualOverlay').classList.add('open');
+}
+
+function toggleSurvivalMode() {
+  survivalMode = !survivalMode;
+  haptic('light');
+  document.getElementById('survivalToggleBtn').classList.toggle('active', survivalMode);
+  startRitualQueue();
+}
+
+function startRitualQueue() {
+  ritualQueue = survivalMode
+    ? state.products.filter(p => p.essential || p.shape === 'pump' || p.shape === 'jar')
+    : [...state.products];
+  if (!ritualQueue.length) ritualQueue = [state.products[0]];
+  ritualIdx = 0;
+  ritualCompletedIds = [];
+  document.getElementById('ritualStageContent').style.display = 'flex';
+  document.getElementById('ritualCompleteContent').style.display = 'none';
+  document.getElementById('swipeTrack').style.display = 'block';
+  renderRitualStep();
+}
+
+function renderRitualStep() {
+  stopRitualTimer();
+  const p = ritualQueue[ritualIdx];
+  if (!p) {
+    document.getElementById('ritualStepBadge').textContent = 'COMPLETE';
+    document.getElementById('ritualStageContent').style.display = 'none';
+    document.getElementById('swipeTrack').style.display = 'none';
+    document.getElementById('ritualCompleteContent').style.display = 'flex';
+    haptic('success');
+    playDropChime();
+    return;
+  }
+  document.getElementById('ritualStepBadge').textContent = `STEP ${ritualIdx + 1} OF ${ritualQueue.length}`;
+  document.getElementById('ritualBottleStage').innerHTML = buildBottleSVG(p, 'ritual_' + ritualIdx);
+  document.getElementById('ritualProdName').textContent = p.name;
+  document.getElementById('ritualProdSub').textContent = p.sub;
+  document.getElementById('timerRingProgress').style.stroke = p.color;
+  document.getElementById('timerRingProgress').style.strokeDashoffset = '0';
+  resetSwipeTrack();
+}
+
+function toggleRitualTimer() {
+  haptic('light');
+  if (timerInterval) {
+    stopRitualTimer();
+    return;
+  }
+  timerSeconds = 60;
+  const btn = document.getElementById('timerTriggerBtn');
+  const ring = document.getElementById('timerRingProgress');
+  btn.textContent = `Absorbing • 60s`;
+  timerInterval = setInterval(() => {
+    timerSeconds--;
+    ring.style.strokeDashoffset = String(628.3 * (1 - timerSeconds / 60));
+    if (timerSeconds <= 0) {
+      stopRitualTimer();
+      haptic('success');
+      playDropChime();
+      btn.textContent = 'Absorption Complete ✓';
+    } else {
+      btn.textContent = `Absorbing • ${timerSeconds}s`;
+    }
+  }, 1000);
+}
+
+function stopRitualTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  document.getElementById('timerTriggerBtn').textContent = 'Start 60s Ritual Timer';
+}
+
+function finishAndCloseRitual() {
+  ritualCompletedIds.forEach(id => {
+    const prod = state.products.find(x => x.id === id);
+    if (prod) prod.count = Math.min(prod.target, prod.count + 1);
+  });
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const hadToday = state.logs.some(l => l.date === todayKey);
+  if (!hadToday && state.logs.length > 0) state.streak += 1;
+  state.logs.push({
+    date: todayKey,
+    feel: Number(document.getElementById('skinFeelSlider').value),
+    steps: ritualCompletedIds.length
+  });
+  saveState();
+  closeRitualLogger();
+  renderShelf();
+}
+
+function closeRitualLogger() {
+  stopRitualTimer();
+  document.getElementById('ritualOverlay').classList.remove('open');
+}
+
+/* Liquid Swipe Gesture Physics */
+const swipeTrack = document.getElementById('swipeTrack');
+const swipeFill = document.getElementById('swipeFill');
+const swipeThumb = document.getElementById('swipeThumb');
+let swiping = false, swipeStartX = 0, swipeRatio = 0;
+
+function resetSwipeTrack() {
+  swipeRatio = 0;
+  swipeFill.style.width = '68px';
+  swipeThumb.style.transform = 'translateX(0px)';
+}
+
+swipeTrack.addEventListener('pointerdown', e => {
+  swiping = true;
+  swipeStartX = e.clientX;
+  swipeTrack.setPointerCapture(e.pointerId);
+});
+
+swipeTrack.addEventListener('pointermove', e => {
+  if (!swiping) return;
+  const maxTravel = swipeTrack.clientWidth - 66;
+  const dx = Math.max(0, Math.min(maxTravel, e.clientX - swipeStartX));
+  swipeRatio = dx / Math.max(1, maxTravel);
+  swipeThumb.style.transform = `translateX(${dx}px)`;
+  swipeFill.style.width = `${68 + dx}px`;
+});
+
+swipeTrack.addEventListener('pointerup', () => {
+  if (!swiping) return;
+  swiping = false;
+  if (swipeRatio > 0.72) {
+    const p = ritualQueue[ritualIdx];
+    if (p) ritualCompletedIds.push(p.id);
+    haptic('medium');
+    playDropChime();
+    ritualIdx++;
+    renderRitualStep();
+  } else {
+    resetSwipeTrack();
+  }
+});
+
+/* =========================================================
+   6. SKIN MIRROR (LIVE CAMERA + INDEXEDDB + SPLIT SLIDER)
+   ========================================================= */
+let mirrorDB = null;
+let mirrorPhotos = [];
+let cameraStream = null;
+let ghostOn = false;
+
+function initMirrorDB() {
+  const req = indexedDB.open('lumiere_mirror_db', 1);
+  req.onupgradeneeded = e => {
+    const db = e.target.result;
+    if (!db.objectStoreNames.contains('photos')) {
+      db.createObjectStore('photos', { keyPath: 'id' });
+    }
+  };
+  req.onsuccess = e => {
+    mirrorDB = e.target.result;
+    loadMirrorPhotos();
+  };
+}
+
+function loadMirrorPhotos() {
+  if (!mirrorDB) return;
+  const tx = mirrorDB.transaction('photos', 'readonly');
+  const req = tx.objectStore('photos').getAll();
+  req.onsuccess = () => {
+    mirrorPhotos = (req.result || []).sort((a, b) => a.ts - b.ts);
+    updateMirrorUI();
+  };
+}
+
+function saveMirrorPhotoDataUrl(dataUrl) {
+  if (!mirrorDB) return;
+  const item = {
+    id: 'ph_' + Date.now(),
+    ts: Date.now(),
+    label: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+    dataUrl
+  };
+  const tx = mirrorDB.transaction('photos', 'readwrite');
+  tx.objectStore('photos').put(item);
+  tx.oncomplete = () => {
+    haptic('success');
+    playDropChime();
+    loadMirrorPhotos();
+    setMirrorMode('compare');
+    showToast('Skin Photo Saved', 'Added to your offline Glow Timeline.');
+  };
+}
+
+function setMirrorMode(mode) {
+  const isCam = mode === 'camera';
+  document.getElementById('tabCompareBtn').classList.toggle('active', !isCam);
+  document.getElementById('tabCameraBtn').classList.toggle('active', isCam);
+  document.getElementById('mirrorComparePane').style.display = isCam ? 'none' : 'block';
+  document.getElementById('mirrorCameraPane').style.display = isCam ? 'block' : 'none';
+  if (isCam) startFrontCamera();
+  else stopFrontCamera();
+}
+
+async function startFrontCamera() {
+  if (window.AndroidBridge && window.AndroidBridge.requestCameraPermission) {
+    window.AndroidBridge.requestCameraPermission();
+  }
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 1280 } },
+      audio: false
+    });
+    document.getElementById('cameraVideo').srcObject = cameraStream;
+  } catch (err) {
+    showToast('Camera Access', 'Allow Camera permission or use Import Photo below.');
+  }
+}
+
+function stopFrontCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+  }
+}
+
+function toggleGhostOverlay() {
+  ghostOn = !ghostOn;
+  const img = document.getElementById('ghostOverlayImg');
+  const btn = document.getElementById('ghostToggleBtn');
+  if (ghostOn && mirrorPhotos.length > 0) {
+    img.src = mirrorPhotos[0].dataUrl;
+    img.style.display = 'block';
+    btn.textContent = 'Ghost: ON';
+  } else {
+    img.style.display = 'none';
+    btn.textContent = 'Ghost: OFF';
+  }
+}
+
+function captureMirrorPhoto() {
+  const video = document.getElementById('cameraVideo');
+  if (!video.videoWidth) {
+    showToast('Camera Warming Up', 'Wait a moment for preview, or use Import Photo.');
+    return;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.translate(canvas.width, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(video, 0, 0);
+  saveMirrorPhotoDataUrl(canvas.toDataURL('image/jpeg', 0.86));
+}
+
+function handleFallbackFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => saveMirrorPhotoDataUrl(ev.target.result);
+  reader.readAsDataURL(file);
+}
+
+function updateMirrorUI() {
+  document.getElementById('photoCountPill').textContent = `${mirrorPhotos.length} Photo${mirrorPhotos.length === 1 ? '' : 's'}`;
+  const selL = document.getElementById('selectLeftPhoto');
+  const selR = document.getElementById('selectRightPhoto');
+  const strip = document.getElementById('photoStrip');
+
+  if (!mirrorPhotos.length) {
+    selL.innerHTML = '<option>No photos yet</option>';
+    selR.innerHTML = '<option>No photos yet</option>';
+    strip.innerHTML = '';
+    document.getElementById('compareEmptyState').style.display = 'flex';
+    document.getElementById('splitTopLayer').style.display = 'none';
+    document.getElementById('splitDivider').style.display = 'none';
+    document.getElementById('compareRightImg').style.display = 'none';
+    document.getElementById('leftDateBadge').style.display = 'none';
+    document.getElementById('rightDateBadge').style.display = 'none';
+    return;
+  }
+
+  const opts = mirrorPhotos.map((p, i) => `<option value="${i}">Day ${i+1} (${p.label})</option>`).join('');
+  selL.innerHTML = opts;
+  selR.innerHTML = opts;
+  selL.value = '0';
+  selR.value = String(mirrorPhotos.length - 1);
+
+  strip.innerHTML = mirrorPhotos.map((p, i) => `
+    <img src="${p.dataUrl}" class="photo-thumb" onclick="document.getElementById('selectRightPhoto').value='${i}';renderCompare();" />
+  `).join('');
+
+  renderCompare();
+}
+
+function renderCompare() {
+  if (!mirrorPhotos.length) return;
+  const lIdx = Number(document.getElementById('selectLeftPhoto').value || 0);
+  const rIdx = Number(document.getElementById('selectRightPhoto').value || mirrorPhotos.length - 1);
+  const leftP = mirrorPhotos[lIdx] || mirrorPhotos[0];
+  const rightP = mirrorPhotos[rIdx] || mirrorPhotos[mirrorPhotos.length - 1];
+
+  const vp = document.getElementById('splitViewport');
+  const leftImg = document.getElementById('compareLeftImg');
+  const rightImg = document.getElementById('compareRightImg');
+  leftImg.src = leftP.dataUrl;
+  leftImg.style.width = vp.clientWidth + 'px';
+  rightImg.src = rightP.dataUrl;
+
+  document.getElementById('compareEmptyState').style.display = 'none';
+  rightImg.style.display = 'block';
+  document.getElementById('splitTopLayer').style.display = 'block';
+  document.getElementById('splitDivider').style.display = 'block';
+  document.getElementById('leftDateBadge').style.display = 'block';
+  document.getElementById('rightDateBadge').style.display = 'block';
+  document.getElementById('leftDateBadge').textContent = `DAY ${lIdx+1} • ${leftP.label}`;
+  document.getElementById('rightDateBadge').textContent = `DAY ${rIdx+1} • ${rightP.label}`;
+}
+
+/* Liquid Split-Slider Drag */
+const splitVp = document.getElementById('splitViewport');
+let draggingSplit = false;
+splitVp.addEventListener('pointerdown', e => { draggingSplit = true; updateSplit(e.clientX); });
+splitVp.addEventListener('pointermove', e => { if (draggingSplit) updateSplit(e.clientX); });
+window.addEventListener('pointerup', () => draggingSplit = false);
+
+function updateSplit(clientX) {
+  if (!mirrorPhotos.length) return;
+  const rect = splitVp.getBoundingClientRect();
+  const pct = Math.max(6, Math.min(94, ((clientX - rect.left) / rect.width) * 100));
+  document.getElementById('splitTopLayer').style.width = pct + '%';
+  document.getElementById('splitDivider').style.left = pct + '%';
+  document.getElementById('compareLeftImg').style.width = rect.width + 'px';
+}
+
+/* =========================================================
+   7. APOTHECARY (CRAFT CUSTOM BOTTLES) & CRYSTAL VAULT
+   ========================================================= */
+const SWATCHES = ['#7dd3fc', '#fde68a', '#f1f5f9', '#fdba74', '#f9a8d4', '#86efac', '#c4b5fd', '#fca5a5'];
+let selectedCraftColor = SWATCHES[0];
+
+function initSwatches() {
+  document.getElementById('colorSwatches').innerHTML = SWATCHES.map(c => `
+    <div class="swatch ${c === selectedCraftColor ? 'active' : ''}" style="background:${c};" onclick="pickCraftColor('${c}')"></div>
+  `).join('');
+  updateCraftPreview();
+}
+
+function pickCraftColor(c) {
+  selectedCraftColor = c;
+  haptic('light');
+  initSwatches();
+}
+
+function updateCraftPreview() {
+  const name = document.getElementById('newProdName').value.trim() || 'Bespoke Elixir';
+  const sub = document.getElementById('newProdSub').value.trim() || 'Custom Active Formula';
+  const shape = document.getElementById('newProdShape').value;
+  document.getElementById('craftPreviewName').textContent = name;
+  document.getElementById('craftPreviewSub').textContent = sub;
+  document.getElementById('craftPreviewStage').innerHTML = buildBottleSVG({
+    name, sub, shape, color: selectedCraftColor, count: 18, target: 30
+  }, 'craft_prev');
+}
+
+function addCustomProduct() {
+  const name = document.getElementById('newProdName').value.trim();
+  if (!name) {
+    showToast('Name Required', 'Give your luxury vessel a product name first.');
+    return;
+  }
+  const sub = document.getElementById('newProdSub').value.trim() || 'Daily Skincare Ritual';
+  const shape = document.getElementById('newProdShape').value;
+  const target = Number(document.getElementById('newProdTarget').value) || 30;
+
+  state.products.push({
+    id: 'p_' + Date.now(),
+    name, sub, shape, color: selectedCraftColor, count: 0, target, essential: shape === 'pump' || shape === 'jar'
+  });
+  saveState();
+  haptic('success');
+  playDropChime();
+  document.getElementById('newProdName').value = '';
+  document.getElementById('newProdSub').value = '';
+  renderShelf();
+  switchTab('shelf');
+  showToast('Vessel Placed', `${name} is now gleaming on your Glass Trophy Shelf.`);
+}
+
+function setApothMode(mode) {
+  const isVault = mode === 'vault';
+  document.getElementById('tabCraftBtn').classList.toggle('active', !isVault);
+  document.getElementById('tabVaultBtn').classList.toggle('active', isVault);
+  document.getElementById('apothCraftPane').style.display = isVault ? 'none' : 'block';
+  document.getElementById('apothVaultPane').style.display = isVault ? 'block' : 'none';
+  if (isVault) renderVault();
+}
+
+function renderVault() {
+  const el = document.getElementById('vaultList');
+  if (!state.vault.length) {
+    el.innerHTML = `<div class="glass-card" style="grid-column:1/-1;text-align:center;padding:34px 20px;">
+      <div style="font-family:var(--serif);font-size:20px;margin-bottom:6px;">Your Crystal Vault</div>
+      <div style="font-size:12px;color:var(--text-muted);line-height:1.5;">Fill any bottle on your shelf to 100% to seal it with a gold emblem and display it here forever.</div>
+    </div>`;
+    return;
+  }
+  el.innerHTML = state.vault.map((v, i) => `
+    <div class="bottle-card">
+      <div class="bottle-pct-pill full">SEALED ★</div>
+      <div class="bottle-stage">${buildBottleSVG({ ...v, count: v.target }, 'vault_' + i)}</div>
+      <div class="bottle-name">${v.name}</div>
+      <div class="bottle-count">${v.completedOn}</div>
+    </div>
+  `).join('');
+}
+
+/* =========================================================
+   8. SKIN CONCIERGE (NATIVE WORKMANAGER + LIVE TEST)
+   ========================================================= */
+const CONCIERGE_META = [
+  { key: 'MORNING', title: 'Morning Revival', sample: 'Heyy you woke up already, but your skin is still sleeping beneath a layer of dead cells. Complete your skincare to peel them off.' },
+  { key: 'UV_10AM', title: '10 AM Solar Shield', sample: 'Warning ⚠️ The sun is attacking your skin. Set up the barriers—apply your sunscreen so you can look directly in the eyes of the sun.' },
+  { key: 'BATH_2PM', title: 'Post-Bath Glass Lock', sample: 'Heyyy you bathed already and cleansed your face too! Now quickly apply that moisturizer—didn’t you want glass skin?' },
+  { key: 'NIGHT', title: 'Night Shift Repair', sample: 'Your skin cells are clocking in for the night shift. Drop the serum and seal the barrier.' }
+];
+
+function renderConcierge() {
+  ['playful', 'luxury', 'ruthless'].forEach(v => {
+    document.getElementById('vibe-' + v).classList.toggle('active', state.vibe === v);
+  });
+  document.getElementById('conciergeSlots').innerHTML = CONCIERGE_META.map(slot => `
+    <div class="glass-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <div style="font-size:15px;font-weight:600;">${slot.title}</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Daily Android Alert</div>
+        </div>
+        <input type="time" class="field-input" style="width:auto;padding:7px 10px;font-size:13px;" value="${state.times[slot.key]}" onchange="updateSlotTime('${slot.key}', this.value)" />
+      </div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.72);line-height:1.45;margin:10px 0 12px;">"${slot.sample}"</div>
+      <button class="pill-btn" onclick="fireTestNotification('${slot.key}')">Send Real Test Notification</button>
+    </div>
+  `).join('');
+}
+
+function setVibe(vibe) {
+  state.vibe = vibe;
+  saveState();
+  syncNativeSchedule();
+  renderConcierge();
+  haptic('light');
+}
+
+function updateSlotTime(key, val) {
+  state.times[key] = val;
+  saveState();
+  syncNativeSchedule();
+  showToast('Schedule Updated', `Native background alarm synced for ${val}.`);
+}
+
+function syncNativeSchedule() {
+  if (window.AndroidBridge && window.AndroidBridge.scheduleNotifications) {
+    window.AndroidBridge.scheduleNotifications(
+      state.times.MORNING, state.times.UV_10AM, state.times.BATH_2PM, state.times.NIGHT, state.vibe
+    );
+  }
+}
+
+function fireTestNotification(slot) {
+  haptic('medium');
+  if (window.AndroidBridge && window.AndroidBridge.testNotification) {
+    window.AndroidBridge.testNotification(slot, state.vibe);
+    showToast('Notification Sent', 'Check your Android notification shade!');
+  } else {
+    const meta = CONCIERGE_META.find(m => m.key === slot);
+    showToast(meta.title, meta.sample);
+  }
+}
+
+/* =========================================================
+   9. NAVIGATION & BACK BUTTON SUPPORT
+   ========================================================= */
+function switchTab(tab) {
+  haptic('light');
+  if (tab !== 'mirror') stopFrontCamera();
+  ['shelf', 'mirror', 'apothecary', 'concierge'].forEach(t => {
+    document.getElementById('screen-' + t).classList.toggle('active', t === tab);
+    document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+  });
+  if (tab === 'mirror') updateMirrorUI();
+  if (tab === 'apothecary') updateCraftPreview();
+}
+
+window.handleAndroidBack = function() {
+  if (document.getElementById('ritualOverlay').classList.contains('open')) {
+    closeRitualLogger();
+    return true;
+  }
+  if (document.getElementById('inspectorSheet').classList.contains('open')) {
+    closeInspector();
+    return true;
+  }
+  return false;
+};
+
+/* Boot */
+applySolarClock();
+setInterval(applySolarClock, 15000);
+renderShelf();
+initSwatches();
+renderConcierge();
+initMirrorDB();
+</script>
+</body>
+</html>

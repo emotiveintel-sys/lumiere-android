@@ -1,161 +1,176 @@
 package com.lumiere.skincare
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.webkit.*
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.FaceRetouchingNatural
-import androidx.compose.material.icons.rounded.Spa
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.WebViewAssetLoader
 
 class MainActivity : ComponentActivity() {
+
+    private lateinit var webView: WebView
+    private var topInsetDp = 32
+    private var bottomInsetDp = 20
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { _ -> }
+
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        ConciergeScheduler.scheduleAllDailyWindows(this)
 
-        setContent {
-            LumiereApp()
+        // True edge-to-edge with crisp WHITE status/nav bar icons
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.isAppearanceLightStatusBars = false
+        insetsController.isAppearanceLightNavigationBars = false
+
+        // Schedule default background notifications
+        val prefs = getSharedPreferences("lumiere_prefs", Context.MODE_PRIVATE)
+        if (!prefs.contains("vibe")) {
+            ConciergeScheduler.scheduleAllDailyWindows(this)
+        }
+
+        requestAppPermissions()
+
+        webView = WebView(this).apply {
+            setBackgroundColor(Color.parseColor("#05070E"))
+            overScrollMode = WebView.OVER_SCROLL_NEVER
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                databaseEnabled = true
+                mediaPlaybackRequiresUserGesture = false
+                allowFileAccess = true
+                allowContentAccess = true
+                useWideViewPort = true
+                loadWithOverviewMode = true
+                cacheMode = WebSettings.LOAD_DEFAULT
+            }
+        }
+
+        val assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(
+                view: WebView,
+                request: WebResourceRequest
+            ): WebResourceResponse? {
+                return assetLoader.shouldInterceptRequest(request.url)
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                pushInsetsToWeb()
+            }
+        }
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                runOnUiThread {
+                    request.grant(request.resources)
+                }
+            }
+        }
+
+        webView.addJavascriptInterface(AndroidBridge(this), "AndroidBridge")
+        setContentView(webView)
+
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { _, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val density = resources.displayMetrics.density
+            topInsetDp = (insets.top / density).toInt().coerceAtLeast(24)
+            bottomInsetDp = (insets.bottom / density).toInt().coerceAtLeast(16)
+            pushInsetsToWeb()
+            windowInsets
+        }
+
+        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+    }
+
+    private fun pushInsetsToWeb() {
+        webView.post {
+            webView.evaluateJavascript(
+                "document.documentElement.style.setProperty('--sat', '${topInsetDp}px');" +
+                "document.documentElement.style.setProperty('--sab', '${bottomInsetDp}px');",
+                null
+            )
         }
     }
-}
 
-@Composable
-fun LumiereApp() {
-    var activeTab by remember { mutableIntStateOf(0) }
-    var showRitualLogger by remember { mutableStateOf(false) }
-    var minuteOverride by remember { mutableFloatStateOf(SolarClockEngine.currentMinuteOfDay()) }
-
-    val atmosphere = remember(minuteOverride) { SolarClockEngine.evaluate(minuteOverride) }
-
-    var products by remember {
-        mutableStateOf(
-            listOf(
-                SkincareProduct("1", "Velvet Cleanser", "Gentle Amino Wash", BottleShape.PUMP, Color(0xFF7DD3FC), 12),
-                SkincareProduct("2", "Niacinamide 10%", "Pore & Glow Serum", BottleShape.DROPPER, Color(0xFFFDE68A), 18),
-                SkincareProduct("3", "Ceramide Cloud", "Barrier Moisturizer", BottleShape.JAR, Color(0xFFF8FAFC), 15),
-                SkincareProduct("4", "Solar Shield", "Invisible SPF 50+", BottleShape.TUBE, Color(0xFFFDBA74), 9)
-            )
-        )
+    private fun requestAppPermissions() {
+        val needed = mutableListOf<String>()
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            needed.add(Manifest.permission.CAMERA)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            needed.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (needed.isNotEmpty()) {
+            permissionLauncher.launch(needed.toTypedArray())
+        }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(atmosphere.bgTop, atmosphere.bgBottom)))
-            .statusBarsPadding()
-    ) {
-        if (showRitualLogger) {
-            RitualLoggerScreen(
-                products = products,
-                atmosphere = atmosphere,
-                onRitualComplete = { completedIds ->
-                    products = products.map { p ->
-                        if (p.id in completedIds) p.copy(applications = (p.applications + 1).coerceAtMost(p.maxApplications))
-                        else p
-                    }
-                    showRitualLogger = false
-                },
-                onDismiss = { showRitualLogger = false }
-            )
-        } else {
-            if (activeTab == 0) {
-                Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        text = "LUMIÈRE • ${atmosphere.phaseName.uppercase()}",
-                        color = atmosphere.accent,
-                        fontSize = 12.sp,
-                        letterSpacing = 2.5.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(text = "Your Glass Trophy Shelf", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Light)
+    override fun onBackPressed() {
+        webView.evaluateJavascript("window.handleAndroidBack && window.handleAndroidBack()") { result ->
+            if (result != "true") {
+                runOnUiThread { super.onBackPressed() }
+            }
+        }
+    }
 
-                    Slider(
-                        value = minuteOverride,
-                        onValueChange = { minuteOverride = it },
-                        valueRange = 0f..1440f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = atmosphere.accent,
-                            activeTrackColor = atmosphere.accent.copy(alpha = 0.6f)
-                        )
-                    )
-
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        contentPadding = PaddingValues(bottom = 120.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(products) { product ->
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(28.dp))
-                                    .background(Color.White.copy(alpha = 0.05f))
-                                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(28.dp))
-                                    .padding(vertical = 12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                LuxuryGlassBottle(product = product)
-                            }
-                        }
-                    }
-                }
+    inner class AndroidBridge(private val context: Context) {
+        @JavascriptInterface
+        fun haptic(type: String) {
+            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+                vm.defaultVibrator
             } else {
-                SkinMirrorScreen(atmosphere = atmosphere)
+                @Suppress("DEPRECATION")
+                context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
             }
-
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 20.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF10131C).copy(alpha = 0.82f))
-                    .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(24.dp)
-            ) {
-                IconButton(onClick = { activeTab = 0 }) {
-                    Icon(Icons.Rounded.Spa, contentDescription = "Gallery", tint = if (activeTab == 0) atmosphere.accent else Color.White.copy(0.5f))
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(54.dp)
-                        .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(atmosphere.accent, atmosphere.orbPrimary)))
-                        .clickable { showRitualLogger = true },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = "Begin Ritual", tint = Color.Black)
-                }
-
-                IconButton(onClick = { activeTab = 1 }) {
-                    Icon(Icons.Rounded.FaceRetouchingNatural, contentDescription = "Skin Mirror", tint = if (activeTab == 1) atmosphere.accent else Color.White.copy(0.5f))
-                }
+            if (!vibrator.hasVibrator()) return
+            when (type) {
+                "light" -> vibrator.vibrate(VibrationEffect.createOneShot(14, 70))
+                "medium" -> vibrator.vibrate(VibrationEffect.createOneShot(28, 140))
+                "success" -> vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 22, 45, 38), intArrayOf(0, 120, 0, 210), -1))
+                else -> vibrator.vibrate(VibrationEffect.createOneShot(18, 100))
             }
+        }
+
+        @JavascriptInterface
+        fun scheduleNotifications(morning: String, uv: String, bath: String, night: String, vibe: String) {
+            ConciergeScheduler.scheduleAllDailyWindows(context, morning, uv, bath, night, vibe)
+        }
+
+        @JavascriptInterface
+        fun testNotification(slot: String, vibe: String) {
+            ConciergeScheduler.sendImmediateNotification(context, slot, vibe)
+        }
+
+        @JavascriptInterface
+        fun requestCameraPermission() {
+            runOnUiThread { requestAppPermissions() }
         }
     }
 }
