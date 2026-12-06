@@ -12,7 +12,20 @@
           "package_name": "com.lumiere.skincare"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "34088531135-36t7g7q3iljan89fctut5a5jv92um9sc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.lumiere.skincare",
+            "certificate_hash": "318a9edda7043bc9dca9bf6fd988d0faf9352226"
+          }
+        },
+        {
+          "client_id": "34088531135-b5d5v0itn9k503f3tqr444ekdn24mluj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAnkmfVEtUOY1BfTdXkDk_A8YY2ywldma8"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "34088531135-b5d5v0itn9k503f3tqr444ekdn24mluj.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
