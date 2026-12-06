@@ -1,4 +1,4 @@
-name: Build LUMIÈRE APK
+name: Build LUMIÈRE V3 APK
 
 on:
   push:
@@ -29,5 +29,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: lumiere-v2-apk
+          name: lumiere-v3-apk
           path: app/build/outputs/apk/debug/app-debug.apk

@@ -7,7 +7,10 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.work.*
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 class ConciergeNotificationWorker(
@@ -19,42 +22,40 @@ class ConciergeNotificationWorker(
         val slot = inputData.getString("SLOT") ?: "MORNING"
         val prefs = applicationContext.getSharedPreferences("lumiere_prefs", Context.MODE_PRIVATE)
         val vibe = prefs.getString("vibe", "playful") ?: "playful"
+
+        // Context-Aware Smart Suppression: check if user already logged a ritual in the last 3 hours
+        val lastLogMs = prefs.getLong("last_ritual_ts", 0L)
+        val hoursSinceLast = (System.currentTimeMillis() - lastLogMs) / (1000.0 * 60.0 * 60.0)
+        if (hoursSinceLast < 2.5) {
+            return Result.success()
+        }
+
         ConciergeScheduler.sendImmediateNotification(applicationContext, slot, vibe)
         return Result.success()
     }
 }
 
 object ConciergeScheduler {
-    private const val CHANNEL_ID = "lumiere_concierge_v2"
+    private const val CHANNEL_ID = "lumiere_concierge_v3"
 
-    fun scheduleAllDailyWindows(
-        context: Context,
-        morning: String = "07:30",
-        uv: String = "10:00",
-        bath: String = "14:00",
-        night: String = "22:00",
-        vibe: String = "playful"
-    ) {
+    fun markRitualLogged(context: Context) {
         val prefs = context.getSharedPreferences("lumiere_prefs", Context.MODE_PRIVATE)
-        prefs.edit()
-            .putString("vibe", vibe)
-            .putString("time_morning", morning)
-            .putString("time_uv", uv)
-            .putString("time_bath", bath)
-            .putString("time_night", night)
-            .apply()
-
-        scheduleSlot(context, "MORNING", morning)
-        scheduleSlot(context, "UV_10AM", uv)
-        scheduleSlot(context, "BATH_2PM", bath)
-        scheduleSlot(context, "NIGHT", night)
+        prefs.edit().putLong("last_ritual_ts", System.currentTimeMillis()).apply()
     }
 
-    private fun scheduleSlot(context: Context, slot: String, hhmm: String) {
-        val parts = hhmm.split(":")
-        val hour = parts.getOrNull(0)?.toIntOrNull() ?: 8
-        val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+    fun setVibe(context: Context, vibe: String) {
+        val prefs = context.getSharedPreferences("lumiere_prefs", Context.MODE_PRIVATE)
+        prefs.edit().putString("vibe", vibe).apply()
+    }
 
+    fun scheduleAllDailyWindows(context: Context) {
+        scheduleSlot(context, "MORNING", 7, 30)
+        scheduleSlot(context, "UV_10AM", 10, 0)
+        scheduleSlot(context, "BATH_2PM", 14, 0)
+        scheduleSlot(context, "NIGHT", 22, 0)
+    }
+
+    private fun scheduleSlot(context: Context, slot: String, hour: Int, minute: Int) {
         val now = Calendar.getInstance()
         val target = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, hour)
@@ -71,8 +72,8 @@ object ConciergeScheduler {
             .build()
 
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "lumiere_concierge_$slot",
-            ExistingPeriodicWorkPolicy.UPDATE,
+            "lumiere_v3_$slot",
+            ExistingPeriodicWorkPolicy.KEEP,
             request
         )
     }
@@ -86,7 +87,7 @@ object ConciergeScheduler {
             "LUMIÈRE Skin Concierge",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Daily personalized skincare ritual alerts"
+            description = "Built-in daily skincare ritual alerts"
             enableVibration(true)
         }
         manager.createNotificationChannel(channel)
