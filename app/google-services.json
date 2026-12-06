@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "34088531135",
+    "project_id": "lumiere-skincare",
+    "storage_bucket": "lumiere-skincare.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:34088531135:android:9167c2a14d88da533a020a",
+        "android_client_info": {
+          "package_name": "com.lumiere.skincare"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAnkmfVEtUOY1BfTdXkDk_A8YY2ywldma8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
