@@ -11,16 +11,18 @@ android {
         applicationId = "com.lumiere.skincare"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "3.0"
+        versionCode = 4
+        versionName = "4.0"
     }
 
     signingConfigs {
         getByName("debug") {
-            storeFile = file("lumiere.keystore")
-            storePassword = "lumiere123"
-            keyAlias = "lumiere"
-            keyPassword = "lumiere123"
+            if (file("lumiere.keystore").exists()) {
+                storeFile = file("lumiere.keystore")
+                storePassword = "lumiere123"
+                keyAlias = "lumiere"
+                keyPassword = "lumiere123"
+            }
         }
     }
 
@@ -39,6 +41,7 @@ dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 
+    // Firebase Auth, Firestore Cloud Sync & Google Sign-In
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-auth-ktx")
     implementation("com.google.firebase:firebase-firestore-ktx")

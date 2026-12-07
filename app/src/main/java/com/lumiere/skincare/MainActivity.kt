@@ -3,9 +3,9 @@ package com.lumiere.skincare
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
@@ -43,10 +43,19 @@ class MainActivity : ComponentActivity() {
     private var bottomInsetDp = 20
     private var firebaseReady = false
     private var googleSignInClient: GoogleSignInClient? = null
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { _ -> }
+
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        val result = if (uri != null) arrayOf(uri) else null
+        filePathCallback?.onReceiveValue(result)
+        filePathCallback = null
+    }
 
     private val googleSignInLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -64,13 +73,13 @@ class MainActivity : ComponentActivity() {
                         pullCloudState()
                     }
                     .addOnFailureListener { e ->
-                        sendWebToast("Sign-In Failed", e.message ?: "Could not authenticate with Firebase.")
+                        sendWebToast("Sign-In Failed", e.message ?: "Could not authenticate.")
                     }
             } else {
-                sendWebToast("Firebase Config Needed", "Add google-services.json with your SHA-1 key to enable Google Cloud Login.")
+                sendWebToast("Firebase Config Needed", "Ensure google-services.json is configured in app/.")
             }
         } catch (e: Exception) {
-            sendWebToast("Google Sign-In", "Sign-in cancelled or SHA-1 not yet added in Firebase Console.")
+            sendWebToast("Google Sign-In", "Sign-in cancelled or SHA-1 mismatch.")
         }
     }
 
@@ -78,20 +87,21 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Clean light theme with crisp dark status & nav bar icons
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
-        insetsController.isAppearanceLightStatusBars = false
-        insetsController.isAppearanceLightNavigationBars = false
+        insetsController.isAppearanceLightStatusBars = true
+        insetsController.isAppearanceLightNavigationBars = true
 
         photosDir = File(filesDir, "mirror_photos").apply { if (!exists()) mkdirs() }
-        ConciergeScheduler.scheduleAllDailyWindows(this)
+        ConciergeScheduler.scheduleFromPrefs(this)
         initFirebaseIfConfigured()
         requestAppPermissions()
 
         webView = WebView(this).apply {
-            setBackgroundColor(Color.parseColor("#05070E"))
+            setBackgroundColor(Color.parseColor("#F5F6F8"))
             overScrollMode = WebView.OVER_SCROLL_NEVER
             settings.apply {
                 javaScriptEnabled = true
@@ -131,6 +141,18 @@ class MainActivity : ComponentActivity() {
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread { request.grant(request.resources) }
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                this@MainActivity.filePathCallback?.onReceiveValue(null)
+                this@MainActivity.filePathCallback = filePathCallback
+                val accept = fileChooserParams?.acceptTypes?.firstOrNull()?.takeIf { it.isNotBlank() } ?: "image/*"
+                fileChooserLauncher.launch(accept)
+                return true
             }
         }
 
@@ -206,7 +228,7 @@ class MainActivity : ComponentActivity() {
                         webView.evaluateJavascript("window.onCloudStatePulled && window.onCloudStatePulled(${JSONObject.quote(jsonState)});", null)
                     }
                 } else {
-                    sendWebToast("Google Account Connected", "Your skincare progress will now sync to the cloud.")
+                    sendWebToast("Google Connected", "Your progress will now sync automatically.")
                 }
             }
     }
@@ -245,11 +267,11 @@ class MainActivity : ComponentActivity() {
             }
             if (!vibrator.hasVibrator()) return
             when (type) {
-                "tick" -> vibrator.vibrate(VibrationEffect.createOneShot(8, 55))
-                "light" -> vibrator.vibrate(VibrationEffect.createOneShot(14, 75))
-                "medium" -> vibrator.vibrate(VibrationEffect.createOneShot(26, 145))
-                "success" -> vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 20, 45, 36), intArrayOf(0, 120, 0, 220), -1))
-                else -> vibrator.vibrate(VibrationEffect.createOneShot(16, 95))
+                "tick" -> vibrator.vibrate(VibrationEffect.createOneShot(8, 50))
+                "light" -> vibrator.vibrate(VibrationEffect.createOneShot(12, 70))
+                "medium" -> vibrator.vibrate(VibrationEffect.createOneShot(24, 140))
+                "success" -> vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 18, 40, 32), intArrayOf(0, 110, 0, 210), -1))
+                else -> vibrator.vibrate(VibrationEffect.createOneShot(14, 90))
             }
         }
 
@@ -259,8 +281,8 @@ class MainActivity : ComponentActivity() {
         }
 
         @JavascriptInterface
-        fun setNotificationVibe(vibe: String) {
-            ConciergeScheduler.setVibe(context, vibe)
+        fun updateReminders(remindersJson: String) {
+            ConciergeScheduler.updateReminders(context, remindersJson)
         }
 
         @JavascriptInterface
@@ -268,7 +290,6 @@ class MainActivity : ComponentActivity() {
             runOnUiThread { requestAppPermissions() }
         }
 
-        // Native Private Storage for Skin Mirror Photos (Immune to cache clearing)
         @JavascriptInterface
         fun saveNativePhoto(base64DataUrl: String): String {
             return try {
@@ -308,7 +329,11 @@ class MainActivity : ComponentActivity() {
             return if (f.exists()) f.delete() else false
         }
 
-        // Google Login & Firebase Firestore Cloud Sync
+        @JavascriptInterface
+        fun clearAllNativePhotos() {
+            photosDir.listFiles()?.forEach { it.delete() }
+        }
+
         @JavascriptInterface
         fun startGoogleSignIn() {
             runOnUiThread {
@@ -316,7 +341,7 @@ class MainActivity : ComponentActivity() {
                 if (firebaseReady && client != null) {
                     googleSignInLauncher.launch(client.signInIntent)
                 } else {
-                    sendWebToast("Firebase Setup Needed", "Place google-services.json in app/ and rebuild to activate Google Login.")
+                    sendWebToast("Firebase Config Needed", "Ensure google-services.json is inside app/.")
                 }
             }
         }
@@ -329,7 +354,37 @@ class MainActivity : ComponentActivity() {
                     googleSignInClient?.signOut()
                 }
                 notifyWebAuthChanged(null, null, null)
-                sendWebToast("Signed Out", "Your local data remains safely on this device.")
+                sendWebToast("Logged Out", "Your progress is saved on your Google account.")
+            }
+        }
+
+        @JavascriptInterface
+        fun deleteGoogleAccount() {
+            runOnUiThread {
+                clearAllNativePhotos()
+                if (firebaseReady) {
+                    val user = FirebaseAuth.getInstance().currentUser
+                    val uid = user?.uid
+                    if (uid != null) {
+                        FirebaseFirestore.getInstance().collection("users").document(uid).delete()
+                            .addOnCompleteListener {
+                                user.delete().addOnCompleteListener {
+                                    FirebaseAuth.getInstance().signOut()
+                                    googleSignInClient?.revokeAccess()
+                                    googleSignInClient?.signOut()
+                                    notifyWebAuthChanged(null, null, null)
+                                    webView.post {
+                                        webView.evaluateJavascript("window.onAccountDeleted && window.onAccountDeleted();", null)
+                                    }
+                                }
+                            }
+                        return@runOnUiThread
+                    }
+                }
+                notifyWebAuthChanged(null, null, null)
+                webView.post {
+                    webView.evaluateJavascript("window.onAccountDeleted && window.onAccountDeleted();", null)
+                }
             }
         }
 

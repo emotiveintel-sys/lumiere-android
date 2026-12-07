@@ -7,10 +7,9 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.work.*
-import java.text.SimpleDateFormat
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 class ConciergeNotificationWorker(
@@ -20,42 +19,79 @@ class ConciergeNotificationWorker(
 
     override fun doWork(): Result {
         val slot = inputData.getString("SLOT") ?: "MORNING"
+        val title = inputData.getString("TITLE") ?: "LUMIÈRE Skincare"
+        val message = inputData.getString("MESSAGE") ?: "Time for your daily skincare ritual."
         val prefs = applicationContext.getSharedPreferences("lumiere_prefs", Context.MODE_PRIVATE)
-        val vibe = prefs.getString("vibe", "playful") ?: "playful"
 
-        // Context-Aware Smart Suppression: check if user already logged a ritual in the last 3 hours
+        // Smart suppression: skip if user logged a ritual within the last 2 hours
         val lastLogMs = prefs.getLong("last_ritual_ts", 0L)
         val hoursSinceLast = (System.currentTimeMillis() - lastLogMs) / (1000.0 * 60.0 * 60.0)
-        if (hoursSinceLast < 2.5) {
+        if (hoursSinceLast < 2.0) {
             return Result.success()
         }
 
-        ConciergeScheduler.sendImmediateNotification(applicationContext, slot, vibe)
+        ConciergeScheduler.sendImmediateNotification(applicationContext, slot, title, message)
         return Result.success()
     }
 }
 
 object ConciergeScheduler {
-    private const val CHANNEL_ID = "lumiere_concierge_v3"
+    private const val CHANNEL_ID = "lumiere_reminders_v4"
+
+    private val defaultRemindersJson = """[
+        {"id":"MORNING","time":"07:00","enabled":true,"title":"Your skin is still asleep","message":"Heyy you woke up already, but your skin is still sleeping beneath a layer of dead cells. Complete your skincare to peel them off."},
+        {"id":"UV","time":"10:00","enabled":true,"title":"Warning: The sun is attacking","message":"Warning ⚠️ The sun is attacking your skin. Prepare quickly and set up the barriers—apply your sunscreen so you can look directly in the eyes of the sun."},
+        {"id":"BATH","time":"13:00","enabled":true,"title":"Post-bath hydration lock","message":"Heyyy you bathed already and wow you cleansed your face also! Now quickly apply that moisturizer—didn't you want glass skin?"},
+        {"id":"NIGHT","time":"20:00","enabled":true,"title":"Night shift skin repair","message":"Your skin cells are clocking in for the night shift. Don't send them to work empty-handed—apply your serum and seal the barrier."}
+    ]"""
 
     fun markRitualLogged(context: Context) {
         val prefs = context.getSharedPreferences("lumiere_prefs", Context.MODE_PRIVATE)
         prefs.edit().putLong("last_ritual_ts", System.currentTimeMillis()).apply()
     }
 
-    fun setVibe(context: Context, vibe: String) {
+    fun scheduleFromPrefs(context: Context) {
         val prefs = context.getSharedPreferences("lumiere_prefs", Context.MODE_PRIVATE)
-        prefs.edit().putString("vibe", vibe).apply()
+        val json = prefs.getString("reminders_json", null) ?: defaultRemindersJson
+        updateReminders(context, json)
     }
 
-    fun scheduleAllDailyWindows(context: Context) {
-        scheduleSlot(context, "MORNING", 7, 30)
-        scheduleSlot(context, "UV_10AM", 10, 0)
-        scheduleSlot(context, "BATH_2PM", 14, 0)
-        scheduleSlot(context, "NIGHT", 22, 0)
+    fun updateReminders(context: Context, remindersJson: String) {
+        val prefs = context.getSharedPreferences("lumiere_prefs", Context.MODE_PRIVATE)
+        prefs.edit().putString("reminders_json", remindersJson).apply()
+
+        try {
+            val arr = JSONArray(remindersJson)
+            for (i in 0 until arr.length()) {
+                val item: JSONObject = arr.getJSONObject(i)
+                val id = item.optString("id", "SLOT_$i")
+                val time = item.optString("time", "08:00")
+                val enabled = item.optBoolean("enabled", true)
+                val title = item.optString("title", "LUMIÈRE Reminder")
+                val message = item.optString("message", "Complete your skincare ritual.")
+
+                val workName = "lumiere_v4_$id"
+                if (!enabled) {
+                    WorkManager.getInstance(context).cancelUniqueWork(workName)
+                } else {
+                    scheduleSlot(context, workName, id, time, title, message)
+                }
+            }
+        } catch (_: Exception) { }
     }
 
-    private fun scheduleSlot(context: Context, slot: String, hour: Int, minute: Int) {
+    private fun scheduleSlot(
+        context: Context,
+        workName: String,
+        slot: String,
+        hhmm: String,
+        title: String,
+        message: String
+    ) {
+        val parts = hhmm.split(":")
+        val hour = parts.getOrNull(0)?.toIntOrNull() ?: 8
+        val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+
         val now = Calendar.getInstance()
         val target = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, hour)
@@ -68,26 +104,31 @@ object ConciergeScheduler {
 
         val request = PeriodicWorkRequestBuilder<ConciergeNotificationWorker>(24, TimeUnit.HOURS)
             .setInitialDelay(initialDelay, TimeUnit.MILLISECONDS)
-            .setInputData(workDataOf("SLOT" to slot))
+            .setInputData(
+                workDataOf(
+                    "SLOT" to slot,
+                    "TITLE" to title,
+                    "MESSAGE" to message
+                )
+            )
             .build()
 
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "lumiere_v3_$slot",
-            ExistingPeriodicWorkPolicy.KEEP,
+            workName,
+            ExistingPeriodicWorkPolicy.UPDATE,
             request
         )
     }
 
-    fun sendImmediateNotification(context: Context, slot: String, vibe: String) {
-        val (title, body) = pickScript(slot, vibe)
+    fun sendImmediateNotification(context: Context, slot: String, title: String, body: String) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "LUMIÈRE Skin Concierge",
+            "LUMIÈRE Skincare Reminders",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Built-in daily skincare ritual alerts"
+            description = "Daily skincare ritual reminders"
             enableVibration(true)
         }
         manager.createNotificationChannel(channel)
@@ -113,40 +154,5 @@ object ConciergeScheduler {
             .build()
 
         manager.notify(slot.hashCode() + (System.currentTimeMillis() % 1000).toInt(), notification)
-    }
-
-    private fun pickScript(slot: String, vibe: String): Pair<String, String> {
-        return when (vibe) {
-            "luxury" -> when (slot) {
-                "MORNING" -> "Morning Atelier" to "Awaken your complexion with a gentle cleanse and luminous morning hydration."
-                "UV_10AM" -> "Solar Protection" to "Mid-morning light is peaking. Apply your invisible UV shield to preserve radiance."
-                "BATH_2PM" -> "Post-Bath Infusion" to "While your skin is still dewy, seal in lasting moisture for a glass-skin finish."
-                else -> "Evening Restoration" to "Unwind with your evening actives and let your skin barrier repair overnight."
-            }
-            "ruthless" -> when (slot) {
-                "MORNING" -> "No excuses. Wash up." to "Your face still has last night's oil and dead cells. 2 minutes. Go."
-                "UV_10AM" -> "UV Damage Incoming" to "Skipping sunscreen today means undoing a month of serums. Apply SPF now."
-                "BATH_2PM" -> "Don't let it dry out" to "You literally just washed your face. Put moisturizer on before your barrier tightens."
-                else -> "Clock in for Night Shift" to "Your 3D bottles don't fill themselves. Finish tonight's ritual before bed."
-            }
-            else -> when (slot) {
-                "MORNING" -> listOf(
-                    "Your skin is still asleep ✨" to "Heyy you woke up already, but your skin is still sleeping beneath a layer of dead cells. Complete your skincare to peel them off.",
-                    "Rise & Glow 🌅" to "Good morning! Your pores are waiting for that fresh cleanse—don't leave them hanging."
-                ).random()
-                "UV_10AM" -> listOf(
-                    "Warning ⚠️ The Sun is Attacking" to "Prepare quickly and set up the barriers! Apply your sunscreen so you can look directly in the eyes of the sun.",
-                    "UV Shield Alert ☀️" to "The sun is out there plotting against your glow. Drop that SPF layer right now."
-                ).random()
-                "BATH_2PM" -> listOf(
-                    "Glass Skin Check 💧" to "Heyyy you bathed already and wow you cleansed your face also! Now quickly apply that moisturizer—didn't you want glass skin?",
-                    "Hydration Window Open 🫧" to "Post-bath damp skin is basically a sponge. Lock in your moisturizer before the magic fades!"
-                ).random()
-                else -> listOf(
-                    "Night Shift Calling 🌙" to "Your skin cells are clocking in for the night shift. Don't send them to work empty-handed—infuse your serum!",
-                    "One Last Ritual ✨" to "Wash the whole day off and watch your glass bottles climb tonight."
-                ).random()
-            }
-        }
     }
 }
