@@ -1,0 +1,1566 @@
+
+/* =========================================================
+   1. 30 CALM UNIQUE SKINCARE PHOTOS
+   ========================================================= */
+const CALM_DAY_PHOTOS = [
+  '8989957','29675498','12322943','6948179','8533219',
+  '12322949','6948173','7814990','13641259','13964620',
+  '31403898','4672617','8166824','5240609','11179695',
+  '7796166','34939751','12322958','30899461','16378479',
+  '30229014','30473042','6690857','6619477','14473477',
+  '4906289','5928031','37240354','6690170','14438268'
+].map(id => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=900`);
+
+const PHASE1_WEEKS = [
+  { week: 1, title: 'Initial Phase' },
+  { week: 2, title: 'Cellular Adaptation' },
+  { week: 3, title: 'Texture & Balance' },
+  { week: 4, title: 'Deep Barrier Lock' }
+];
+
+/* =========================================================
+   2. STATE & PERSISTENCE
+   ========================================================= */
+const STORAGE_KEY = 'lumiere_v4_state';
+function toDateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function makeDefaultState() {
+  return {
+    createdDate: toDateKey(new Date()),
+    products: [
+      { id: 'p1', name: 'Velvet Cleanser', sub: 'Gentle Amino Wash', shape: 'pump', color: '#60A5FA', count: 0, target: 30, essential: true },
+      { id: 'p2', name: 'Niacinamide 10%', sub: 'Pore & Glow Serum', shape: 'dropper', color: '#FBBF24', count: 0, target: 30, essential: false },
+      { id: 'p3', name: 'Ceramide Cloud', sub: 'Barrier Moisturizer', shape: 'jar', color: '#94A3B8', count: 0, target: 30, essential: true },
+      { id: 'p4', name: 'Solar Shield', sub: 'Invisible SPF 50+', shape: 'tube', color: '#FB923C', count: 0, target: 30, essential: false }
+    ],
+    vault: [],
+    logs: [],
+    lastAM: ['p1', 'p3', 'p4'],
+    lastPM: ['p1', 'p2', 'p3'],
+    water: { goalLiters: 2, stepMl: 200, daily: {} },
+    profile: { name: '', age: 18, gender: 'Male', skinType: 'Oily', customPhoto: '' },
+    reminders: [
+      { id: 'MORNING', time: '07:00', enabled: true, title: 'Your skin is still asleep', message: 'Heyy you woke up already, but your skin is still sleeping beneath a layer of dead cells. Complete your skincare to peel them off.' },
+      { id: 'UV', time: '10:00', enabled: true, title: 'Warning: The sun is attacking', message: 'Warning ⚠️ The sun is attacking your skin. Prepare quickly and set up the barriers—apply your sunscreen so you can look directly in the eyes of the sun.' },
+      { id: 'BATH', time: '13:00', enabled: true, title: 'Post-bath hydration lock', message: 'Heyyy you bathed already and wow you cleansed your face also! Now quickly apply that moisturizer—didn’t you want glass skin?' },
+      { id: 'NIGHT', time: '20:00', enabled: true, title: 'Night shift skin repair', message: 'Your skin cells are clocking in for the night shift. Don’t send them to work empty-handed—apply your serum and seal the barrier.' }
+    ]
+  };
+}
+
+let state = loadState();
+let authState = { signedIn: false, name: '', email: '', photo: '' };
+let lastUndoSnapshot = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('lumiere_v3_state');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const def = makeDefaultState();
+      return {
+        ...def, ...parsed,
+        water: { ...def.water, ...(parsed.water || {}) },
+        profile: { ...def.profile, ...(parsed.profile || {}) },
+        reminders: Array.isArray(parsed.reminders) && parsed.reminders.length === 4 ? parsed.reminders : def.reminders
+      };
+    }
+  } catch (e) {}
+  return makeDefaultState();
+}
+
+function saveState(syncCloud = true) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  if (syncCloud && window.AndroidBridge && window.AndroidBridge.syncStateToCloud) {
+    window.AndroidBridge.syncStateToCloud(JSON.stringify(state));
+  }
+}
+
+function haptic(type) {
+  if (window.AndroidBridge && window.AndroidBridge.haptic) window.AndroidBridge.haptic(type);
+  else if (navigator.vibrate) navigator.vibrate(type === 'success' ? [18, 36, 28] : 10);
+}
+
+function playWaterSound(isAdd = true) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = ctx.currentTime;
+    if (isAdd) {
+      [420, 620, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.42, now + idx * 0.045 + 0.09);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.045);
+        gain.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.045 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.045 + 0.14);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now + idx * 0.045); osc.stop(now + idx * 0.045 + 0.15);
+      });
+    } else {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.11);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.13);
+    }
+  } catch (e) {}
+}
+
+window.showToast = function(title, body, showUndo = false) {
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastBody').textContent = body;
+  document.getElementById('toastUndoBtn').style.display = showUndo ? 'inline-block' : 'none';
+  const el = document.getElementById('toastBanner');
+  el.classList.toggle('has-undo', Boolean(showUndo));
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => {
+    el.classList.remove('show');
+  }, showUndo ? 4800 : 3000);
+};
+
+function showBottomSnackbar(msg) {
+  const el = document.getElementById('bottomSnackbar');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._snackTimer);
+  window._snackTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+/* =========================================================
+   3. HOME SCREEN & JOURNEY PHASES SCREEN
+   ========================================================= */
+function getDaysElapsed() {
+  const start = new Date((state.createdDate || toDateKey(new Date())) + 'T00:00:00');
+  const today = new Date(toDateKey(new Date()) + 'T00:00:00');
+  return Math.max(0, Math.floor((today - start) / (1000 * 60 * 60 * 24)));
+}
+
+function renderHome() {
+  const daysElapsed = getDaysElapsed();
+  const currentDayNum = daysElapsed + 1;
+  const currentWeekNum = Math.floor(daysElapsed / 7) + 1;
+  const weekStartOffset = (currentWeekNum - 1) * 7;
+
+  const today = new Date();
+  document.getElementById('homeDateSub').textContent = today.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+  document.getElementById('homeWeekTitle').textContent = `Week ${currentWeekNum}`;
+  document.getElementById('homeWeekSub').textContent = currentWeekNum <= 4 ? 'Phase 1 • Barrier Foundation' : 'Phase 2 • Luminous Refinement';
+
+  const startBase = new Date((state.createdDate || toDateKey(today)) + 'T00:00:00');
+  let weekDoneCount = 0, rowHtml = '';
+
+  for (let i = 0; i < 7; i++) {
+    const dayNum = weekStartOffset + i + 1;
+    const d = new Date(startBase);
+    d.setDate(startBase.getDate() + weekStartOffset + i);
+    const key = toDateKey(d);
+    const isToday = dayNum === currentDayNum;
+    const isDone = state.logs.some(l => l.date === key);
+    if (isDone) weekDoneCount++;
+    rowHtml += `
+      <div class="day-col ${isToday ? 'is-today' : ''} ${isDone ? 'is-done' : ''}">
+        <div class="today-pointer"></div>
+        <div class="day-circle">
+          ${isDone
+            ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"/></svg>`
+            : dayNum}
+        </div>
+      </div>
+    `;
+  }
+  document.getElementById('weekDaysRow').innerHTML = rowHtml;
+  document.getElementById('homeWeekDoneBadge').textContent = `${weekDoneCount} / 7 Days`;
+
+  const photoUrl = CALM_DAY_PHOTOS[(currentDayNum - 1) % CALM_DAY_PHOTOS.length];
+  const heroImg = document.getElementById('heroDayImg');
+  if (heroImg.src !== photoUrl) heroImg.src = photoUrl;
+
+  const todayDone = state.logs.some(l => l.date === toDateKey(today));
+  document.getElementById('heroTopPill').textContent = todayDone ? `Week ${currentWeekNum} • Completed` : `Week ${currentWeekNum} • Daily Ritual`;
+  document.getElementById('heroDayTitle').textContent = `Day ${currentDayNum}`;
+  document.getElementById('heroDaySub').textContent = todayDone
+    ? `Great work today • Tap Start for another session`
+    : `${state.products.length} vessels ready • Morning & Night`;
+
+  renderWaterWidgets(false);
+}
+
+/* Journey Phases Screen (Multi-Week Independent Expand) */
+let expandedWeeks = new Set([1]);
+
+function openJourneyScreen() {
+  haptic('light');
+  const curW = Math.min(4, Math.floor(getDaysElapsed() / 7) + 1);
+  expandedWeeks.add(curW);
+  renderJourneyScreen();
+  document.getElementById('journeyScreen').classList.add('open');
+}
+function closeJourneyScreen() {
+  document.getElementById('journeyScreen').classList.remove('open');
+}
+function toggleWeekExpand(weekNum) {
+  haptic('light');
+  if (expandedWeeks.has(weekNum)) expandedWeeks.delete(weekNum);
+  else expandedWeeks.add(weekNum);
+  renderJourneyScreen();
+}
+
+function getPhase1CompletedDays() {
+  const startBase = new Date((state.createdDate || toDateKey(new Date())) + 'T00:00:00');
+  let done = 0;
+  for (let i = 0; i < 28; i++) {
+    const d = new Date(startBase);
+    d.setDate(startBase.getDate() + i);
+    if (state.logs.some(l => l.date === toDateKey(d))) done++;
+  }
+  return done;
+}
+
+function renderJourneyScreen() {
+  const currentDayNum = getDaysElapsed() + 1;
+  const startBase = new Date((state.createdDate || toDateKey(new Date())) + 'T00:00:00');
+  const p1Done = getPhase1CompletedDays();
+  const daysLeft = Math.max(0, 28 - p1Done);
+
+  document.getElementById('journeyHeroImg').src = CALM_DAY_PHOTOS[0];
+  document.getElementById('journeyDaysLeft').textContent = daysLeft > 0 ? `${daysLeft} days left in Phase 1` : 'Phase 1 Completed!';
+  document.getElementById('journeyProgressFill').style.width = `${Math.max(4, Math.round((p1Done / 28) * 100))}%`;
+
+  document.getElementById('phase1WeeksList').innerHTML = PHASE1_WEEKS.map(w => {
+    const isExp = expandedWeeks.has(w.week);
+    let daysHtml = '';
+    for (let i = 0; i < 7; i++) {
+      const dayNum = (w.week - 1) * 7 + i + 1;
+      const d = new Date(startBase);
+      d.setDate(startBase.getDate() + dayNum - 1);
+      const isDone = state.logs.some(l => l.date === toDateKey(d));
+      const isToday = dayNum === currentDayNum;
+      const thumbUrl = CALM_DAY_PHOTOS[(dayNum - 1) % CALM_DAY_PHOTOS.length];
+      daysHtml += `
+        <div class="journey-day-row">
+          <div class="j-day-thumb">
+            <img src="${thumbUrl}" alt="" />
+            ${isDone ? `<div class="j-day-tick-overlay"><div class="j-day-tick-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div></div>` : ''}
+          </div>
+          <div style="flex:1;">
+            <div class="j-day-label">Day ${dayNum}</div>
+            <div class="j-day-status" style="${isDone ? 'color:var(--green);' : isToday ? 'color:var(--teal);font-weight:700;' : ''}">
+              ${isDone ? 'Completed' : isToday ? 'Today' : dayNum < currentDayNum ? 'Missed' : 'Upcoming'}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    return `
+      <div class="week-acc-card ${isExp ? 'expanded' : ''}">
+        <div class="week-acc-head" onclick="toggleWeekExpand(${w.week})">
+          <div>
+            <div class="week-acc-kicker">Week ${w.week}</div>
+            <div class="week-acc-title">${w.title}</div>
+          </div>
+          <svg class="week-acc-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        <div class="week-acc-body">${daysHtml}</div>
+      </div>
+    `;
+  }).join('');
+
+  const p2Unlocked = p1Done >= 28;
+  document.getElementById('phase2MistOverlay').style.display = p2Unlocked ? 'none' : 'flex';
+}
+
+function handlePhase2Tap() {
+  if (getPhase1CompletedDays() < 28) {
+    haptic('medium');
+    showBottomSnackbar('First complete Phase 1 to unlock');
+  }
+}
+
+/* =========================================================
+   4. WATER TRACKER: FLUID BOTTLE + OCEAN BG + RULER + 1S ROLLING COUNTER
+   ========================================================= */
+let mountedMiniLiters = null;
+let mountedLargeLiters = null;
+let displayedWaterMl = 0;
+let waterCountAnimFrame = null;
+
+function getTodayWaterMl() {
+  return Number(state.water.daily[toDateKey(new Date())] || 0);
+}
+
+function getBottleBounds(liters) {
+  if (liters === 1) return { minY: 66, maxY: 242 };
+  if (liters === 2) return { minY: 60, maxY: 242 };
+  if (liters === 3) return { minY: 64, maxY: 242 };
+  return { minY: 66, maxY: 242 };
+}
+
+function buildWaterBottleSVG(liters, fillRatio, uid, showTicks = true) {
+  const pct = Math.min(1, Math.max(0, fillRatio));
+  const wavePath = `M -60 0 Q -30 -6 0 0 T 60 0 T 120 0 T 180 0 T 240 0 T 300 0 L 300 280 L -60 280 Z`;
+  const { minY, maxY } = getBottleBounds(liters);
+  let bodyPath = '', capMarkup = '', extraMarkup = '', ticksMarkup = '';
+
+  if (liters === 1) {
+    bodyPath = `M 72 64 C 72 52, 82 48, 86 44 L 114 44 C 118 48, 128 52, 128 64 L 128 232 C 128 242, 120 246, 110 246 L 90 246 C 80 246, 72 242, 72 232 Z`;
+    capMarkup = `<rect x="84" y="24" width="32" height="18" rx="5" fill="#1E293B" /><rect x="82" y="40" width="36" height="5" rx="2" fill="#94A3B8" />`;
+    if (showTicks) ticksMarkup = `<line x1="78" y1="110" x2="88" y2="110" stroke="#94A3B8" stroke-width="1.5"/><line x1="78" y1="154" x2="90" y2="154" stroke="#94A3B8" stroke-width="1.5"/><line x1="78" y1="198" x2="88" y2="198" stroke="#94A3B8" stroke-width="1.5"/><text x="93" y="158" font-size="9" fill="#64748B" font-weight="600">500ml</text>`;
+  } else if (liters === 2) {
+    bodyPath = `M 62 72 C 62 56, 76 50, 82 44 L 118 44 C 124 50, 138 56, 138 72 L 138 118 C 134 134, 134 156, 138 172 L 138 230 C 138 242, 128 246, 116 246 L 84 246 C 72 246, 62 242, 62 230 L 62 172 C 66 156, 66 134, 62 118 Z`;
+    capMarkup = `<rect x="78" y="22" width="44" height="20" rx="7" fill="#1E293B" /><path d="M 116 22 L 128 16 L 131 22 L 120 28 Z" fill="#2563EB" /><rect x="76" y="40" width="48" height="6" rx="3" fill="#CBD5E1" />`;
+    if (showTicks) ticksMarkup = `<line x1="68" y1="106" x2="80" y2="106" stroke="#94A3B8" stroke-width="1.5"/><line x1="69" y1="150" x2="84" y2="150" stroke="#94A3B8" stroke-width="1.5"/><line x1="68" y1="196" x2="80" y2="196" stroke="#94A3B8" stroke-width="1.5"/><text x="87" y="154" font-size="9" fill="#64748B" font-weight="600">1L</text>`;
+  } else if (liters === 3) {
+    bodyPath = `M 48 82 C 48 62, 68 54, 78 46 L 122 46 C 132 54, 152 62, 152 82 L 152 226 C 152 240, 140 246, 126 246 L 74 246 C 60 246, 48 240, 48 226 Z`;
+    capMarkup = `<rect x="76" y="24" width="48" height="20" rx="6" fill="#1E293B" /><rect x="74" y="42" width="52" height="6" rx="3" fill="#CBD5E1" />`;
+    extraMarkup = `<path d="M 152 94 L 166 94 C 174 94, 178 100, 178 110 L 178 176 C 178 186, 174 192, 166 192 L 152 192" fill="none" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round"/><path d="M 152 94 L 166 94 C 174 94, 178 100, 178 110 L 178 176 C 178 186, 174 192, 166 192 L 152 192" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>`;
+    if (showTicks) ticksMarkup = `<line x1="56" y1="122" x2="70" y2="122" stroke="#94A3B8" stroke-width="1.5"/><text x="74" y="125" font-size="9" fill="#64748B" font-weight="600">2L</text><line x1="56" y1="184" x2="70" y2="184" stroke="#94A3B8" stroke-width="1.5"/><text x="74" y="187" font-size="9" fill="#64748B" font-weight="600">1L</text>`;
+  } else {
+    bodyPath = `M 36 86 C 36 64, 60 54, 76 48 L 124 48 C 140 54, 164 64, 164 86 L 164 226 C 164 240, 152 246, 136 246 L 64 246 C 48 246, 36 240, 36 226 Z`;
+    capMarkup = `<rect x="72" y="22" width="56" height="22" rx="6" fill="#1E293B" /><rect x="68" y="42" width="64" height="7" rx="3" fill="#CBD5E1" />`;
+    extraMarkup = `<path d="M 164 96 L 178 96 C 186 96, 190 104, 190 116 L 190 184 C 190 196, 186 202, 178 202 L 164 202" fill="none" stroke="#94A3B8" stroke-width="12" stroke-linecap="round"/><path d="M 164 96 L 178 96 C 186 96, 190 104, 190 116 L 190 184 C 190 196, 186 202, 178 202 L 164 202" fill="none" stroke="#F1F5F9" stroke-width="6" stroke-linecap="round"/>`;
+    if (showTicks) ticksMarkup = `<line x1="44" y1="108" x2="58" y2="108" stroke="#94A3B8" stroke-width="1.5"/><text x="62" y="111" font-size="9" fill="#64748B" font-weight="600">3L</text><line x1="44" y1="152" x2="58" y2="152" stroke="#94A3B8" stroke-width="1.5"/><text x="62" y="155" font-size="9" fill="#64748B" font-weight="600">2L</text><line x1="44" y1="196" x2="58" y2="196" stroke="#94A3B8" stroke-width="1.5"/><text x="62" y="199" font-size="9" fill="#64748B" font-weight="600">1L</text>`;
+  }
+
+  const fillY = maxY - (maxY - minY) * pct;
+
+  return `
+  <svg viewBox="0 0 206 264" width="100%" height="100%">
+    <defs>
+      <clipPath id="wClip_${uid}"><path d="${bodyPath}" /></clipPath>
+      <linearGradient id="wGrad_${uid}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.92"/>
+        <stop offset="100%" stop-color="#2563EB" stop-opacity="0.95"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="100" cy="252" rx="${liters >= 3 ? 64 : 42}" ry="7" fill="rgba(37, 99, 235, 0.14)" />
+    ${extraMarkup}
+    ${capMarkup}
+    <path d="${bodyPath}" fill="rgba(255, 255, 255, 0.85)" stroke="#CBD5E1" stroke-width="2.4" />
+    <g clip-path="url(#wClip_${uid})">
+      <g class="water-fill-group" id="waterFillGroup_${uid}" style="transform: translateY(${fillY.toFixed(1)}px);">
+        <g class="wave-loop-2" opacity="0.45"><path d="${wavePath}" fill="#93C5FD" /></g>
+        <g class="wave-loop-1"><path d="${wavePath}" fill="url(#wGrad_${uid})" /></g>
+        <circle cx="88" cy="26" r="3" fill="rgba(255,255,255,0.5)" class="anim-bubble" />
+        <circle cx="114" cy="48" r="2.2" fill="rgba(255,255,255,0.45)" class="anim-bubble" style="animation-delay:0.9s;" />
+      </g>
+    </g>
+    ${ticksMarkup}
+    <path d="${bodyPath}" fill="none" stroke="rgba(15, 23, 42, 0.14)" stroke-width="2" />
+    <line x1="${liters === 4 ? 50 : liters === 3 ? 60 : 76}" y1="78" x2="${liters === 4 ? 50 : liters === 3 ? 60 : 76}" y2="226" stroke="rgba(255,255,255,0.72)" stroke-width="5" stroke-linecap="round" />
+  </svg>`;
+}
+
+function renderWaterRuler(goalLiters) {
+  const totalTicks = 24;
+  const labelMap = {};
+  if (goalLiters === 1) { labelMap[0] = '1L'; labelMap[6] = '750ml'; labelMap[12] = '500ml'; labelMap[18] = '250ml'; }
+  else if (goalLiters === 2) { labelMap[0] = '2L'; labelMap[6] = '1.5L'; labelMap[12] = '1L'; labelMap[18] = '500ml'; }
+  else if (goalLiters === 3) { labelMap[0] = '3L'; labelMap[8] = '2L'; labelMap[16] = '1L'; labelMap[20] = '500ml'; }
+  else { labelMap[0] = '4L'; labelMap[6] = '3L'; labelMap[12] = '2L'; labelMap[18] = '1L'; labelMap[21] = '500ml'; }
+
+  let html = '';
+  for (let i = 0; i <= totalTicks; i++) {
+    const lbl = labelMap[i] || '';
+    const isMajor = Boolean(lbl) || i % 6 === 0;
+    html += `<div class="ruler-tick"><span class="ruler-dash ${isMajor ? 'major' : 'minor'}"></span>${lbl ? `<span class="ruler-lbl">${lbl}</span>` : ''}</div>`;
+  }
+  document.getElementById('waterRuler').innerHTML = html;
+}
+
+function animateWaterCounter(fromVal, toVal) {
+  cancelAnimationFrame(waterCountAnimFrame);
+  const el = document.getElementById('waterScreenVal');
+  if (fromVal === toVal) { el.textContent = toVal; displayedWaterMl = toVal; return; }
+  const startTs = performance.now();
+  const duration = 1000; // Exact 1-second smooth count
+  function tick(now) {
+    const t = Math.min(1, (now - startTs) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const cur = Math.round(fromVal + (toVal - fromVal) * eased);
+    el.textContent = cur;
+    displayedWaterMl = cur;
+    if (t < 1) waterCountAnimFrame = requestAnimationFrame(tick);
+  }
+  waterCountAnimFrame = requestAnimationFrame(tick);
+}
+
+function renderWaterWidgets(animateCount = false) {
+  const intake = getTodayWaterMl();
+  const goalLiters = state.water.goalLiters || 2;
+  const goalMl = goalLiters * 1000;
+  const remaining = Math.max(0, goalMl - intake);
+  const ratio = Math.min(1, Math.max(0, intake / goalMl));
+  const pct = Math.min(100, Math.round(ratio * 100));
+  const { minY, maxY } = getBottleBounds(goalLiters);
+  const targetY = (maxY - (maxY - minY) * ratio).toFixed(1);
+
+  // Home Card
+  document.getElementById('homeWaterVal').textContent = `${intake} ml`;
+  document.getElementById('homeWaterMeta').textContent = remaining > 0
+    ? `Goal: ${goalMl} ml • ${remaining} ml left`
+    : `Goal: ${goalMl} ml • Completed!`;
+  document.getElementById('homeWaterPct').textContent = `${pct}% • ${goalLiters}L`;
+
+  if (mountedMiniLiters !== goalLiters) {
+    document.getElementById('homeWaterBottleMini').innerHTML = buildWaterBottleSVG(goalLiters, ratio, 'homeMini', false);
+    mountedMiniLiters = goalLiters;
+  } else {
+    const miniG = document.getElementById('waterFillGroup_homeMini');
+    if (miniG) miniG.style.transform = `translateY(${targetY}px)`;
+  }
+
+  // Full-Screen Water Tracker (keep SVG mounted for fluid liquid glide!)
+  if (animateCount) animateWaterCounter(displayedWaterMl, intake);
+  else { displayedWaterMl = intake; document.getElementById('waterScreenVal').textContent = intake; }
+
+  document.getElementById('waterGoalLabel').textContent = `Daily goal: ${goalMl} ml`;
+  document.getElementById('waterRemCaption').textContent = remaining > 0
+    ? `${remaining} ml remaining of your ${goalLiters}L bottle`
+    : `Daily ${goalLiters}L hydration goal reached!`;
+
+  if (mountedLargeLiters !== goalLiters) {
+    document.getElementById('waterBottleLarge').innerHTML = buildWaterBottleSVG(goalLiters, ratio, 'waterLg', true);
+    renderWaterRuler(goalLiters);
+    mountedLargeLiters = goalLiters;
+  } else {
+    const lgG = document.getElementById('waterFillGroup_waterLg');
+    if (lgG) lgG.style.transform = `translateY(${targetY}px)`;
+  }
+
+  // Faint Blue Ocean rising in the background (0% -> 82% height)
+  const oceanPct = intake === 0 ? 0 : Math.min(82, 8 + ratio * 74);
+  document.getElementById('oceanBgWrap').style.height = `${oceanPct.toFixed(1)}%`;
+
+  document.querySelectorAll('.goal-drop-opt').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.liters) === goalLiters);
+  });
+  const step = state.water.stepMl || 200;
+  document.getElementById('waterAddStepLabel').textContent = `${step} ml`;
+  document.getElementById('waterQtyBadge').textContent = step;
+  document.querySelectorAll('.sip-chip').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.ml) === step);
+  });
+}
+
+function openWaterScreen() {
+  haptic('light');
+  displayedWaterMl = getTodayWaterMl();
+  renderWaterWidgets(false);
+  document.getElementById('waterScreen').classList.add('open');
+}
+function closeWaterScreen() {
+  document.getElementById('goalBloomTray').classList.remove('open');
+  document.getElementById('goalEditBtn').classList.remove('open');
+  document.getElementById('sipPickerTray').classList.remove('open');
+  document.getElementById('waterScreen').classList.remove('open');
+}
+function toggleGoalBloom() {
+  haptic('light');
+  document.getElementById('goalBloomTray').classList.toggle('open');
+  document.getElementById('goalEditBtn').classList.toggle('open');
+}
+function selectWaterGoal(liters) {
+  state.water.goalLiters = liters;
+  saveState(); haptic('medium'); playWaterSound(true);
+  renderWaterWidgets(false);
+  const host = document.getElementById('waterBottleLarge');
+  host.classList.add('pop'); setTimeout(() => host.classList.remove('pop'), 260);
+  setTimeout(() => {
+    document.getElementById('goalBloomTray').classList.remove('open');
+    document.getElementById('goalEditBtn').classList.remove('open');
+  }, 180);
+}
+function toggleSipPicker() { haptic('light'); document.getElementById('sipPickerTray').classList.toggle('open'); }
+function selectSipStep(ml) {
+  state.water.stepMl = ml; saveState(); haptic('light'); renderWaterWidgets(false);
+  document.getElementById('sipPickerTray').classList.remove('open');
+}
+function adjustWater(dir) {
+  const key = toDateKey(new Date());
+  const step = state.water.stepMl || 200;
+  const cur = getTodayWaterMl();
+  const next = Math.max(0, Math.min(6000, cur + dir * step));
+  if (next === cur) return;
+  state.water.daily[key] = next;
+  saveState();
+  haptic(dir > 0 ? 'medium' : 'light');
+  playWaterSound(dir > 0);
+  renderWaterWidgets(true);
+  const host = document.getElementById('waterBottleLarge');
+  host.classList.add('pop'); setTimeout(() => host.classList.remove('pop'), 220);
+}
+
+/* =========================================================
+   5. START RITUAL SELECTOR (CENTERED 3-TAB + VERTICAL DETAILED CARDS)
+   ========================================================= */
+let selectedOrder = [];
+let activePresetIdx = 0;
+
+function formatEstDate(daysAhead) {
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
+}
+
+function openRitualSelector() {
+  if (!state.products.length) { showToast('No Products', 'Add products on the Shelf tab first.'); return; }
+  haptic('light');
+  selectedOrder = state.products.map(p => p.id);
+  activePresetIdx = 0;
+  updatePresetTabUI(0);
+  renderSelectorVerticalList();
+  document.getElementById('selectorOverlay').classList.add('open');
+}
+function closeSelector() { document.getElementById('selectorOverlay').classList.remove('open'); }
+
+function updatePresetTabUI(idx) {
+  activePresetIdx = idx;
+  document.getElementById('segSliderBg').style.transform = `translateX(${idx * 100}%)`;
+  for (let i = 0; i < 3; i++) {
+    document.getElementById('segBtn' + i).classList.toggle('active', i === idx);
+  }
+}
+
+function applyPreset(type, idx) {
+  haptic('light');
+  updatePresetTabUI(idx);
+  const valid = new Set(state.products.map(p => p.id));
+  if (type === 'all') selectedOrder = state.products.map(p => p.id);
+  else if (type === 'lastAM') selectedOrder = (state.lastAM || []).filter(id => valid.has(id));
+  else selectedOrder = (state.lastPM || []).filter(id => valid.has(id));
+  if (!selectedOrder.length && state.products.length) selectedOrder = [state.products[0].id];
+  renderSelectorVerticalList();
+}
+
+function renderSelectorVerticalList() {
+  document.getElementById('selectorVerticalList').innerHTML = state.products.map(p => {
+    const idx = selectedOrder.indexOf(p.id);
+    const sel = idx !== -1;
+    const usesLeft = Math.max(0, p.target - p.count);
+    const daysLeft = usesLeft; // 1 ritual/day estimate
+    const pctUsed = Math.min(100, Math.round((p.count / Math.max(1, p.target)) * 100));
+    const estDate = usesLeft === 0 ? 'Completed' : formatEstDate(daysLeft);
+
+    return `
+      <div class="v-vessel-card ${sel ? 'selected' : ''}" onclick="toggleSelectVessel('${p.id}')">
+        <div class="v-order-circle">${sel ? idx + 1 : ''}</div>
+        <div class="v-vessel-thumb">${buildBottleSVG(p, 'vsel_' + p.id)}</div>
+        <div class="v-vessel-info">
+          <div class="v-vessel-name">${p.name}</div>
+          <div class="v-vessel-desc">${p.sub}</div>
+          <div class="v-vessel-progress-bar">
+            <div class="v-vessel-progress-fill" style="width:${pctUsed}%;background:${p.color};"></div>
+          </div>
+          <div class="v-vessel-metrics">
+            <div>${usesLeft} <span class="v-metric-muted">uses left</span></div>
+            <div>${daysLeft} <span class="v-metric-muted">days left</span></div>
+            <div>${pctUsed}% <span class="v-metric-muted">used</span></div>
+            <div><span class="v-metric-muted">Est.</span> ${estDate}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('beginSelectedBtn').textContent = selectedOrder.length
+    ? `Begin Ritual (${selectedOrder.length} Selected)`
+    : 'Select at least 1 vessel';
+}
+
+function toggleSelectVessel(id) {
+  haptic('light');
+  const idx = selectedOrder.indexOf(id);
+  if (idx === -1) selectedOrder.push(id);
+  else selectedOrder.splice(idx, 1);
+  renderSelectorVerticalList();
+}
+
+/* =========================================================
+   6. ORGANIC LIQUID SLIDE ENGINE + V6 RITUAL & COMPLETE SCREEN
+   ========================================================= */
+let ritualQueue = [], ritualIdx = 0, ritualCompletedIds = [], ritualSkippedIds = [];
+let ritualTimerInterval = null, ritualSecondsLeft = 60, currentStepApplied = false;
+let guideCycleInterval = null, guideStepIdx = 0;
+let selectedMoodIdx = 1;
+let postRitualPhotoUrl = '';
+let captureFromComplete = false;
+
+/* Real Organic Liquid Slide Controller (Canvas Wave + Stretching Meniscus + Droplets) */
+function createLiquidSlider(opts) {
+  const track = document.getElementById(opts.trackId);
+  const canvas = document.getElementById(opts.canvasId);
+  const thumb = document.getElementById(opts.thumbId);
+  const label = document.getElementById(opts.labelId);
+  const ctx = canvas.getContext('2d');
+
+  let dragging = false, startX = 0, currentX = 0, targetX = 0, velocity = 0;
+  let ratio = 0, lastHapticStage = 0, phase = 0, rafId = null;
+  let droplets = [];
+  let liquidColor = opts.color || '#2AA89B';
+  let liquidColorLight = opts.colorLight || '#5EEAD4';
+
+  function getMetrics() {
+    const w = track.clientWidth || 320;
+    const h = track.clientHeight || 60;
+    const thumbW = thumb.offsetWidth || 50;
+    const pad = 5;
+    const maxTravel = Math.max(1, w - thumbW - pad * 2);
+    return { w, h, thumbW, pad, maxTravel };
+  }
+
+  function spawnDroplets(x, h, count, burst = false) {
+    for (let i = 0; i < count; i++) {
+      droplets.push({
+        x: x + (Math.random() - 0.5) * 14,
+        y: h * (0.28 + Math.random() * 0.44),
+        vx: burst ? (1.5 + Math.random() * 4.5) : (-0.8 - Math.random() * 1.8),
+        vy: (Math.random() - 0.5) * (burst ? 4.2 : 1.6),
+        r: burst ? (2.5 + Math.random() * 4) : (2 + Math.random() * 3.4),
+        life: 1.0
+      });
+    }
+  }
+
+  function renderFrame() {
+    const { w, h, thumbW, pad, maxTravel } = getMetrics();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    // Smooth spring follow when released
+    if (!dragging) {
+      const diff = targetX - currentX;
+      velocity = velocity * 0.72 + diff * 0.24;
+      currentX += velocity;
+      if (Math.abs(diff) < 0.35 && Math.abs(velocity) < 0.35) {
+        currentX = targetX;
+        velocity = 0;
+      }
+    }
+
+    ratio = Math.max(0, Math.min(1, currentX / maxTravel));
+    phase += 0.1 + Math.min(0.18, Math.abs(velocity) * 0.015);
+
+    // Morph thumb subtly with velocity for liquid stretch feel
+    const stretchX = 1 + Math.min(0.14, Math.abs(velocity) * 0.008);
+    const stretchY = 1 / Math.sqrt(stretchX);
+    thumb.style.transform = `translate3d(${currentX.toFixed(1)}px, 0, 0) scale(${stretchX.toFixed(3)}, ${stretchY.toFixed(3)})`;
+    label.style.opacity = String(Math.max(0, 1 - ratio * 1.65));
+
+    const leadX = pad + thumbW * 0.52 + currentX;
+    if (currentX > 2 || droplets.length > 0) {
+      // Back translucent wave surge
+      const gradBack = ctx.createLinearGradient(0, 0, Math.max(60, leadX + 24), 0);
+      gradBack.addColorStop(0, liquidColorLight);
+      gradBack.addColorStop(1, liquidColor);
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.max(0, leadX - 6), 0);
+      const bulge = Math.min(22, 7 + Math.abs(velocity) * 0.7 + ratio * 8);
+      for (let y = 0; y <= h; y += 4) {
+        const ny = y / h;
+        const arc = Math.sin(ny * Math.PI);
+        const ripple = Math.sin(ny * 7.5 + phase) * (3.2 + ratio * 2.5);
+        const x = leadX + arc * bulge + ripple;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.globalAlpha = 0.34;
+      ctx.fillStyle = gradBack;
+      ctx.fill();
+
+      // Main vivid liquid body with flowing organic meniscus edge
+      const gradMain = ctx.createLinearGradient(0, 0, Math.max(60, leadX + 12), 0);
+      gradMain.addColorStop(0, liquidColor);
+      gradMain.addColorStop(0.65, liquidColorLight);
+      gradMain.addColorStop(1, liquidColor);
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.max(0, leadX - 10), 0);
+      for (let y = 0; y <= h; y += 4) {
+        const ny = y / h;
+        const arc = Math.sin(ny * Math.PI);
+        const ripple = Math.sin(ny * 9 - phase * 1.25) * (2.6 + Math.min(4, Math.abs(velocity) * 0.2));
+        const x = leadX - 4 + arc * (bulge * 0.85) + ripple;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = gradMain;
+      ctx.fill();
+
+      // Specular liquid sheen ribbon along top inside liquid
+      ctx.beginPath();
+      ctx.moveTo(14, h * 0.24);
+      ctx.quadraticCurveTo(leadX * 0.5, h * 0.14 + Math.sin(phase) * 2.5, Math.max(18, leadX - 12), h * 0.26);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = Math.min(0.75, ratio * 1.4);
+      ctx.stroke();
+    }
+
+    // Animate trailing / splashing liquid droplets
+    for (let i = droplets.length - 1; i >= 0; i--) {
+      const d = droplets[i];
+      d.x += d.vx;
+      d.y += d.vy;
+      d.life -= 0.045;
+      if (d.life <= 0) { droplets.splice(i, 1); continue; }
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r * d.life, 0, Math.PI * 2);
+      ctx.fillStyle = liquidColorLight;
+      ctx.globalAlpha = d.life * 0.8;
+      ctx.fill();
+    }
+
+    ctx.restore();
+    if (dragging || Math.abs(targetX - currentX) > 0.2 || Math.abs(velocity) > 0.2 || droplets.length > 0) {
+      rafId = requestAnimationFrame(renderFrame);
+    } else {
+      rafId = null;
+    }
+  }
+
+  function ensureAnim() {
+    if (!rafId) rafId = requestAnimationFrame(renderFrame);
+  }
+
+  track.addEventListener('pointerdown', e => {
+    dragging = true;
+    startX = e.clientX - currentX;
+    lastHapticStage = 0;
+    track.setPointerCapture(e.pointerId);
+    ensureAnim();
+  });
+
+  track.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const { h, thumbW, pad, maxTravel } = getMetrics();
+    const nextX = Math.max(0, Math.min(maxTravel, e.clientX - startX));
+    velocity = nextX - currentX;
+    currentX = nextX;
+    targetX = nextX;
+    const r = currentX / maxTravel;
+
+    if (Math.abs(velocity) > 2.2 && Math.random() < 0.45) {
+      spawnDroplets(pad + thumbW * 0.5 + currentX, h, 1, false);
+    }
+    const stage = r > 0.72 ? 3 : r > 0.48 ? 2 : r > 0.24 ? 1 : 0;
+    if (stage > lastHapticStage) { haptic('tick'); lastHapticStage = stage; }
+    ensureAnim();
+  });
+
+  function finishDrag() {
+    if (!dragging) return;
+    dragging = false;
+    const { h, thumbW, pad, maxTravel } = getMetrics();
+    const r = currentX / maxTravel;
+    if (r > 0.74) {
+      targetX = maxTravel;
+      spawnDroplets(pad + thumbW * 0.5 + maxTravel, h, 10, true);
+      haptic('success');
+      playWaterSound(true);
+      ensureAnim();
+      setTimeout(() => {
+        if (opts.onComplete) opts.onComplete();
+      }, 220);
+    } else {
+      targetX = 0;
+      ensureAnim();
+    }
+  }
+
+  track.addEventListener('pointerup', finishDrag);
+  track.addEventListener('pointercancel', finishDrag);
+
+  return {
+    reset() {
+      dragging = false;
+      currentX = 0;
+      targetX = 0;
+      velocity = 0;
+      ratio = 0;
+      droplets = [];
+      ensureAnim();
+    },
+    setColor(c, lightC) {
+      liquidColor = c || '#2AA89B';
+      liquidColorLight = lightC || c || '#5EEAD4';
+      ensureAnim();
+    }
+  };
+}
+
+const heroLiquidSlider = createLiquidSlider({
+  trackId: 'heroLiquidTrack',
+  canvasId: 'heroLiquidCanvas',
+  thumbId: 'heroLiquidThumb',
+  labelId: 'heroLiquidLabel',
+  color: '#0F766E',
+  colorLight: '#5EEAD4',
+  onComplete: () => {
+    openRitualSelector();
+    setTimeout(() => heroLiquidSlider.reset(), 320);
+  }
+});
+
+const ritualLiquidSlider = createLiquidSlider({
+  trackId: 'swipeTrack',
+  canvasId: 'ritualLiquidCanvas',
+  thumbId: 'swipeThumb',
+  labelId: 'ritualLiquidLabel',
+  color: '#2AA89B',
+  colorLight: '#67E8F9',
+  onComplete: () => startPostApplyTimer()
+});
+
+/* Product-Specific High-Detail Illustrations & Exact Dermatological Order */
+const RITUAL_GUIDES = {
+  pump: {
+    img: 'illustrations/cleanser.jpg',
+    badge: 'Gentle Cleanse',
+    steps: [
+      { text: 'Massage foam gently across cheeks in soft upward circles', x: 38, y: 58 },
+      { text: 'Work gently over forehead, nose bridge & chin (T-zone)', x: 50, y: 38 },
+      { text: 'Sweep cleanly along jawline & upper neck, then rinse', x: 50, y: 78 }
+    ]
+  },
+  dropper: {
+    img: 'illustrations/serum.jpg',
+    badge: 'Press & Pat',
+    steps: [
+      { text: 'Place 2–3 serum drops onto clean cheeks (no skin contact)', x: 38, y: 54 },
+      { text: 'Press fingertips gently outward & upward across cheeks & forehead', x: 62, y: 52 },
+      { text: 'Smooth remaining serum lightly down your neck', x: 50, y: 78 }
+    ]
+  },
+  jar: {
+    img: 'illustrations/moisturizer.jpg',
+    badge: 'Barrier Seal',
+    steps: [
+      { text: 'Dot moisturizer evenly on both cheeks, forehead & chin', x: 36, y: 56 },
+      { text: 'Glide palms upward along cheekbones to lock in moisture', x: 64, y: 56 },
+      { text: 'Finish with gentle upward strokes along your neck', x: 50, y: 79 }
+    ]
+  },
+  tube: {
+    img: 'illustrations/sunscreen.jpg',
+    badge: 'Two-Finger SPF',
+    steps: [
+      { text: 'Measure two full finger-lengths of sunscreen lotion', x: 32, y: 58 },
+      { text: 'Dot across forehead, nose & cheeks and blend evenly', x: 50, y: 40 },
+      { text: 'Coat jawline, ears & neck thoroughly for full UV shield', x: 58, y: 76 }
+    ]
+  }
+};
+
+function startGuideCycle(shape) {
+  clearInterval(guideCycleInterval);
+  const guide = RITUAL_GUIDES[shape] || RITUAL_GUIDES.dropper;
+  guideStepIdx = 0;
+
+  function applyGuideFrame() {
+    const s = guide.steps[guideStepIdx % guide.steps.length];
+    document.getElementById('guideStepNum').textContent = String((guideStepIdx % guide.steps.length) + 1);
+    document.getElementById('guideStepText').textContent = s.text;
+    for (let i = 0; i < 3; i++) {
+      const dot = document.getElementById('zoneDot' + i);
+      const st = guide.steps[i];
+      dot.style.left = st.x + '%';
+      dot.style.top = st.y + '%';
+      dot.classList.toggle('active', i === (guideStepIdx % guide.steps.length));
+    }
+  }
+  applyGuideFrame();
+  guideCycleInterval = setInterval(() => {
+    guideStepIdx = (guideStepIdx + 1) % guide.steps.length;
+    applyGuideFrame();
+  }, 4200);
+}
+
+function launchSelectedRitual() {
+  if (!selectedOrder.length) { showToast('Select Products', 'Tap at least one vessel first.'); return; }
+  ritualQueue = selectedOrder.map(id => state.products.find(p => p.id === id)).filter(Boolean);
+  ritualIdx = 0;
+  ritualCompletedIds = [];
+  ritualSkippedIds = [];
+  postRitualPhotoUrl = '';
+  closeSelector();
+  document.getElementById('ritualScreen').classList.add('open');
+  renderRitualStep();
+}
+
+function renderStepsStrip() {
+  const wrap = document.getElementById('stepsStripWrap');
+  wrap.innerHTML = ritualQueue.map((p, i) => `
+    <div class="step-strip-pill ${i === ritualIdx ? 'active' : ''}" id="stepPill_${i}">
+      <div class="step-strip-num">Step ${i + 1}</div>
+      <div class="step-strip-name">${p.name}</div>
+    </div>
+  `).join('');
+
+  requestAnimationFrame(() => {
+    const activeEl = document.getElementById('stepPill_' + ritualIdx);
+    if (activeEl) {
+      const targetLeft = activeEl.offsetLeft - (wrap.clientWidth / 2) + (activeEl.clientWidth / 2);
+      wrap.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    }
+  });
+}
+
+function formatTimerMMSS(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function renderRitualStep() {
+  stopRitualTimer();
+  currentStepApplied = false;
+  const p = ritualQueue[ritualIdx];
+  if (!p) {
+    openCompleteScreen();
+    return;
+  }
+
+  const guide = RITUAL_GUIDES[p.shape] || RITUAL_GUIDES.dropper;
+  document.getElementById('ritualStepBadge').textContent = `Step ${ritualIdx + 1} of ${ritualQueue.length}`;
+  document.getElementById('ritualProdName').textContent = p.name;
+  document.getElementById('ritualProdSub').textContent = p.sub;
+  document.getElementById('ritualModeBadge').textContent = guide.badge;
+  document.getElementById('ritualArtImg').src = guide.img;
+  document.getElementById('ritualSkipBtn').style.visibility = 'visible';
+
+  startGuideCycle(p.shape);
+
+  ritualSecondsLeft = 60;
+  const cdEl = document.getElementById('ritualCountdownNum');
+  cdEl.textContent = formatTimerMMSS(60);
+  cdEl.classList.remove('running');
+  document.getElementById('ritualTimerFill').style.width = '0%';
+  document.getElementById('absorbingLiquidProgress').style.width = '0%';
+
+  document.getElementById('swipeTrack').style.display = 'block';
+  document.getElementById('absorbingBar').classList.remove('active');
+  ritualLiquidSlider.setColor(p.color || '#2AA89B', '#99F6E4');
+  ritualLiquidSlider.reset();
+  renderStepsStrip();
+}
+
+function startPostApplyTimer() {
+  const p = ritualQueue[ritualIdx];
+  if (!p || currentStepApplied) return;
+  currentStepApplied = true;
+  ritualCompletedIds.push(p.id);
+
+  // Strict Absorption Mode: Hide swipe track & skip, show centered Absorbing pill
+  document.getElementById('swipeTrack').style.display = 'none';
+  document.getElementById('ritualSkipBtn').style.visibility = 'hidden';
+  document.getElementById('absorbingBar').classList.add('active');
+
+  const cdEl = document.getElementById('ritualCountdownNum');
+  const statusEl = document.getElementById('absorbingStatusText');
+  const pillFill = document.getElementById('absorbingLiquidProgress');
+  cdEl.classList.add('running');
+  ritualSecondsLeft = 60;
+  statusEl.textContent = `Absorbing • ${formatTimerMMSS(ritualSecondsLeft)}`;
+  pillFill.style.width = '0%';
+
+  ritualTimerInterval = setInterval(() => {
+    ritualSecondsLeft--;
+    const clamped = Math.max(0, ritualSecondsLeft);
+    const pct = ((60 - clamped) / 60) * 100;
+    cdEl.textContent = formatTimerMMSS(clamped);
+    document.getElementById('ritualTimerFill').style.width = `${pct}%`;
+    pillFill.style.width = `${pct}%`;
+    statusEl.textContent = `Absorbing • ${formatTimerMMSS(clamped)}`;
+    if (ritualSecondsLeft <= 0) {
+      stopRitualTimer();
+      haptic('success');
+      playWaterSound(true);
+      ritualIdx++;
+      renderRitualStep();
+    }
+  }, 1000);
+}
+
+function skipCurrentStep() {
+  if (currentStepApplied) return;
+  stopRitualTimer();
+  const p = ritualQueue[ritualIdx];
+  if (p) {
+    ritualCompletedIds = ritualCompletedIds.filter(id => id !== p.id);
+    ritualSkippedIds.push(p.id);
+  }
+  haptic('light');
+  ritualIdx++;
+  renderRitualStep();
+}
+
+function stopRitualTimer() {
+  clearInterval(ritualTimerInterval);
+  ritualTimerInterval = null;
+}
+
+function closeRitualLogger() {
+  stopRitualTimer();
+  clearInterval(guideCycleInterval);
+  document.getElementById('ritualScreen').classList.remove('open');
+}
+
+/* Complete Screen + Post-Ritual Face Photo Capture */
+function updatePostRitualPhotoCard() {
+  const thumb = document.getElementById('postRitualPhotoThumb');
+  const title = document.getElementById('postRitualPhotoTitle');
+  const sub = document.getElementById('postRitualPhotoSub');
+  const btn = document.getElementById('postRitualPhotoBtn');
+
+  if (postRitualPhotoUrl) {
+    thumb.innerHTML = `<img src="${postRitualPhotoUrl}" alt="Today's Glow" />`;
+    title.textContent = 'Glow Photo Saved';
+    sub.textContent = 'Added to your Skin Mirror timeline';
+    btn.textContent = 'Retake';
+    btn.classList.add('saved');
+  } else {
+    thumb.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`;
+    title.textContent = "Capture Today's Glow";
+    sub.textContent = 'Save a face photo to your Skin Mirror';
+    btn.textContent = 'Take Photo';
+    btn.classList.remove('saved');
+  }
+}
+
+function openPostRitualCamera() {
+  haptic('light');
+  captureFromComplete = true;
+  openCameraOverlay();
+}
+
+function openCompleteScreen() {
+  clearInterval(guideCycleInterval);
+  document.getElementById('ritualScreen').classList.remove('open');
+  const dayNum = getDaysElapsed() + 1;
+  document.getElementById('completeDayLabel').textContent = `Skincare Ritual • Day ${dayNum}`;
+  document.getElementById('completeStepsPill').textContent = `${ritualCompletedIds.length} of ${ritualQueue.length} Applied`;
+  document.getElementById('completeStreakPill').textContent = `${Math.max(1, computeStreak() + (state.logs.some(l => l.date === toDateKey(new Date())) ? 0 : 1))} Day Streak`;
+
+  const chipRow = document.getElementById('infusedChipRow');
+  if (ritualCompletedIds.length) {
+    chipRow.innerHTML = ritualCompletedIds.map(id => {
+      const p = state.products.find(x => x.id === id);
+      if (!p) return '';
+      return `<div class="infused-chip"><span class="infused-dot" style="background:${p.color};"></span>${p.name} <span style="color:var(--green);">+1</span></div>`;
+    }).join('');
+  } else {
+    chipRow.innerHTML = `<div style="font-size:12px;color:var(--ink-3);">All steps were skipped this session.</div>`;
+  }
+
+  updatePostRitualPhotoCard();
+  selectMood(1);
+  document.getElementById('completeScreen').classList.add('open');
+  haptic('success');
+  playWaterSound(true);
+}
+
+function selectMood(idx) {
+  selectedMoodIdx = idx;
+  haptic('light');
+  for (let i = 0; i < 3; i++) {
+    document.getElementById('moodBtn' + i).classList.toggle('selected', i === idx);
+  }
+}
+
+function finishAndCloseRitual() {
+  if (ritualCompletedIds.length > 0) {
+    lastUndoSnapshot = JSON.stringify(state);
+    ritualCompletedIds.forEach(id => {
+      const prod = state.products.find(x => x.id === id);
+      if (prod) prod.count = Math.min(prod.target, prod.count + 1);
+    });
+    const isAM = new Date().getHours() < 16;
+    if (isAM) state.lastAM = [...ritualCompletedIds];
+    else state.lastPM = [...ritualCompletedIds];
+
+    const feelScore = selectedMoodIdx === 0 ? 45 : selectedMoodIdx === 1 ? 75 : 96;
+    state.logs.push({
+      id: 'log_' + Date.now(),
+      date: toDateKey(new Date()),
+      ts: Date.now(),
+      productIds: [...ritualCompletedIds],
+      feel: feelScore,
+      period: isAM ? 'AM' : 'PM'
+    });
+    saveState();
+    if (window.AndroidBridge && window.AndroidBridge.markRitualLogged) window.AndroidBridge.markRitualLogged();
+    showToast('Ritual Saved', `${ritualCompletedIds.length} steps infused today.`, true);
+  }
+  document.getElementById('completeScreen').classList.remove('open');
+  renderHome(); renderShelf(); renderCalendar();
+}
+
+function undoLastRitual() {
+  if (!lastUndoSnapshot) return;
+  state = JSON.parse(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState(); renderHome(); renderShelf(); renderCalendar();
+  showToast('Undone', 'Last ritual reverted.');
+}
+
+/* =========================================================
+   7. SETTINGS, PROFILE, SKIN TYPE & REMINDERS
+   ========================================================= */
+function renderSettings() {
+  const displayName = state.profile.name || authState.name || 'Guest Account';
+  const displayEmail = authState.signedIn ? authState.email : 'Sign in with Google to sync';
+  const photo = state.profile.customPhoto || authState.photo;
+
+  document.getElementById('settingsName').textContent = displayName;
+  document.getElementById('settingsEmail').textContent = displayEmail;
+
+  const avatarEl = document.getElementById('settingsAvatar');
+  if (photo) avatarEl.innerHTML = `<img src="${photo}" alt="" />`;
+  else avatarEl.textContent = (displayName[0] || 'L').toUpperCase();
+
+  const syncBtn = document.getElementById('settingsSyncBtn');
+  if (authState.signedIn) { syncBtn.textContent = 'Sync'; syncBtn.classList.remove('primary'); }
+  else { syncBtn.textContent = 'Sign In'; syncBtn.classList.add('primary'); }
+
+  document.getElementById('profValName').textContent = displayName === 'Guest Account' ? 'Set Name' : displayName;
+  document.getElementById('profValAge').textContent = state.profile.age || 18;
+  document.getElementById('profValGender').textContent = state.profile.gender || 'Male';
+  document.getElementById('profValSkinType').textContent = state.profile.skinType || 'Oily';
+
+  const myAv = document.getElementById('myProfileAvatarContent');
+  if (photo) myAv.innerHTML = `<img src="${photo}" alt="" />`;
+  else myAv.textContent = (displayName[0] || 'L').toUpperCase();
+}
+
+function handleSyncOrLogin() {
+  haptic('medium');
+  if (authState.signedIn) { saveState(true); showToast('Synced', 'Your progress is backed up to Google Cloud.'); }
+  else if (window.AndroidBridge && window.AndroidBridge.startGoogleSignIn) window.AndroidBridge.startGoogleSignIn();
+  else showToast('Android Feature', 'Google Sign-In works inside the installed APK.');
+}
+
+function openProfileScreen() { haptic('light'); renderSettings(); document.getElementById('profileScreen').classList.add('open'); }
+function closeSubScreen(id) { haptic('light'); document.getElementById(id).classList.remove('open'); }
+
+function handleProfilePicUpload(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const minSide = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, 256, 256);
+      state.profile.customPhoto = c.toDataURL('image/jpeg', 0.8);
+      saveState(); renderSettings(); showToast('Photo Updated', 'Profile picture saved.');
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function editProfileField(field) {
+  haptic('light');
+  if (field === 'name') {
+    const cur = state.profile.name || authState.name || '';
+    openSheet(`<div style="font-size:18px;font-weight:700;margin-bottom:12px;">Edit Name</div><input class="field-input" id="editNameInp" value="${cur.replace(/"/g,'&quot;')}" placeholder="Enter your name" /><button class="btn-primary" style="margin-top:16px;" onclick="state.profile.name=document.getElementById('editNameInp').value.trim();saveState();renderSettings();closeSheet();">Save Name</button>`);
+  } else if (field === 'age') {
+    openSheet(`<div style="font-size:18px;font-weight:700;margin-bottom:12px;">Edit Age</div><input class="field-input" id="editAgeInp" type="number" min="10" max="100" value="${state.profile.age || 18}" /><button class="btn-primary" style="margin-top:16px;" onclick="state.profile.age=Math.max(10,Math.min(100,Number(document.getElementById('editAgeInp').value)||18));saveState();renderSettings();closeSheet();">Save Age</button>`);
+  } else {
+    const opts = ['Male', 'Female', 'Non-binary', 'Prefer not to say'];
+    openSheet(`<div style="font-size:18px;font-weight:700;margin-bottom:12px;">Select Gender</div><div style="display:flex;flex-direction:column;gap:8px;">${opts.map(g => `<button class="btn-secondary" style="${state.profile.gender===g?'border-color:var(--teal);color:var(--teal);':''}" onclick="state.profile.gender='${g}';saveState();renderSettings();closeSheet();">${g}</button>`).join('')}</div>`);
+  }
+}
+
+const SKIN_TYPES = [
+  { key: 'Normal', desc: 'Neither oily nor dry', icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/></svg>` },
+  { key: 'Oily', desc: 'Pores, acnes, shiny appearance', icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>` },
+  { key: 'Dry', desc: 'Sensitive, tight and redness', icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 4v16M8 10v3a4 4 0 0 0 4 4M16 9v2a4 4 0 0 1-4 4M6 20h12"/></svg>` },
+  { key: 'Combination', desc: 'Has oily and dry areas', icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="4" y1="20" x2="20" y2="4"/><circle cx="7.5" cy="7.5" r="2.5"/><path d="M16 14v5M13.5 17h5"/></svg>` },
+  { key: 'Sensitive', desc: 'Irritated easily', icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="8" cy="10" r="2"/><circle cx="16" cy="14" r="2.5"/><circle cx="13" cy="7" r="1.2"/></svg>` }
+];
+let pendingSkinType = 'Oily';
+function openSkinTypeScreen() { haptic('light'); pendingSkinType = state.profile.skinType || 'Oily'; renderSkinTypeList(); document.getElementById('skinTypeScreen').classList.add('open'); }
+function renderSkinTypeList() {
+  document.getElementById('skinTypeOptionsList').innerHTML = SKIN_TYPES.map(st => {
+    const sel = st.key === pendingSkinType;
+    return `<div class="skin-option-card ${sel ? 'selected' : ''}" onclick="pendingSkinType='${st.key}';haptic('light');renderSkinTypeList();"><div class="skin-icon-circle">${st.icon}</div><div style="flex:1;"><div class="skin-opt-name">${st.key}</div><div class="skin-opt-desc">${st.desc}</div></div><div class="skin-radio">${sel ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` : ''}</div></div>`;
+  }).join('');
+}
+function saveSkinTypeSelection() { state.profile.skinType = pendingSkinType; saveState(); haptic('success'); renderSettings(); closeSubScreen('skinTypeScreen'); }
+
+function format12Hour(hhmm) {
+  const [hStr, mStr] = (hhmm || '07:00').split(':');
+  let h = Number(hStr); const ampm = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+  return `${h}:${mStr || '00'} ${ampm}`;
+}
+function openRemindersScreen() { haptic('light'); renderRemindersList(); document.getElementById('remindersScreen').classList.add('open'); }
+function renderRemindersList() {
+  document.getElementById('remindersList').innerHTML = state.reminders.map((r, idx) => `
+    <div class="reminder-card">
+      <div style="flex:1;min-width:0;">
+        <div class="rem-time-row"><div class="rem-time">${format12Hour(r.time)}</div><button class="rem-edit-btn" onclick="editReminderTime(${idx})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button></div>
+        <div class="rem-msg">${r.message}</div>
+      </div>
+      <button class="toggle-switch ${r.enabled ? 'on' : ''}" onclick="toggleReminder(${idx})"></button>
+    </div>
+  `).join('');
+}
+function toggleReminder(idx) { state.reminders[idx].enabled = !state.reminders[idx].enabled; saveState(); syncNativeReminders(); haptic('light'); renderRemindersList(); }
+function editReminderTime(idx) {
+  const r = state.reminders[idx];
+  openSheet(`<div style="font-size:18px;font-weight:700;margin-bottom:4px;">Edit Reminder Time</div><div style="font-size:13px;color:var(--ink-3);margin-bottom:16px;">${r.title}</div><input class="field-input" type="time" id="remTimeInp" value="${r.time}" /><button class="btn-primary" style="margin-top:16px;" onclick="saveReminderTime(${idx})">Save Time</button>`);
+}
+function saveReminderTime(idx) {
+  const val = document.getElementById('remTimeInp').value;
+  if (val) { state.reminders[idx].time = val; saveState(); syncNativeReminders(); renderRemindersList(); showToast('Reminder Updated', `Scheduled for ${format12Hour(val)}.`); }
+  closeSheet();
+}
+function syncNativeReminders() { if (window.AndroidBridge && window.AndroidBridge.updateReminders) window.AndroidBridge.updateReminders(JSON.stringify(state.reminders)); }
+
+let confirmCallback = null;
+function openConfirmModal(title, msg, btnText, isDanger, onConfirm) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMsg').textContent = msg;
+  const btn = document.getElementById('confirmActionBtn');
+  btn.textContent = btnText; btn.className = isDanger ? 'btn-danger' : 'btn-primary';
+  confirmCallback = onConfirm;
+  btn.onclick = () => { closeConfirmModal(); if (confirmCallback) confirmCallback(); };
+  document.getElementById('confirmModal').classList.add('open');
+}
+function closeConfirmModal() { document.getElementById('confirmModal').classList.remove('open'); }
+function confirmResetProgress() {
+  openConfirmModal('Reset Progress', 'This will delete all your progress till now. Are you sure you want to reset?', 'Confirm', true, () => {
+    const p = { ...state.profile }, r = [...state.reminders];
+    state = makeDefaultState(); state.profile = p; state.reminders = r;
+    mountedMiniLiters = null; mountedLargeLiters = null;
+    saveState(true);
+    if (window.AndroidBridge && window.AndroidBridge.clearAllNativePhotos) window.AndroidBridge.clearAllNativePhotos();
+    localStorage.removeItem('lumiere_web_photos');
+    renderHome(); renderShelf(); renderCalendar(); loadNativePhotos();
+    showToast('Progress Reset', 'Your app is fresh on your current account.');
+  });
+}
+function confirmLogout() {
+  openConfirmModal('Log Out', 'It will log out of your current account. Are you sure you want to log out?', 'Confirm', false, () => {
+    saveState(true);
+    if (window.AndroidBridge && window.AndroidBridge.signOutGoogle) window.AndroidBridge.signOutGoogle();
+    else { authState = { signedIn: false, name: '', email: '', photo: '' }; renderSettings(); showToast('Logged Out', 'Your progress is saved safely.'); }
+  });
+}
+function confirmDeleteAccount() {
+  openConfirmModal('Delete Account', 'This will delete your progress permanently and remove your account. Are you sure you want to delete your account?', 'Confirm', true, () => {
+    if (window.AndroidBridge && window.AndroidBridge.deleteGoogleAccount) window.AndroidBridge.deleteGoogleAccount();
+    else window.onAccountDeleted();
+  });
+}
+window.onAccountDeleted = function() {
+  localStorage.removeItem(STORAGE_KEY); localStorage.removeItem('lumiere_v3_state'); localStorage.removeItem('lumiere_web_photos');
+  authState = { signedIn: false, name: '', email: '', photo: '' }; state = makeDefaultState();
+  mountedMiniLiters = null; mountedLargeLiters = null;
+  renderHome(); renderShelf(); renderCalendar(); renderSettings(); loadNativePhotos();
+  showToast('Account Deleted', 'Your account and progress have been permanently removed.');
+};
+window.onNativeAuthState = function(jsonStr) {
+  try {
+    authState = JSON.parse(jsonStr);
+    if (authState.signedIn && !state.profile.name && authState.name) state.profile.name = authState.name;
+    renderSettings();
+  } catch (e) {}
+};
+window.onCloudStatePulled = function(cloudJson) {
+  try {
+    const parsed = JSON.parse(cloudJson);
+    if (parsed && parsed.products) {
+      const def = makeDefaultState();
+      state = { ...def, ...parsed, water: { ...def.water, ...(parsed.water || {}) }, profile: { ...def.profile, ...(parsed.profile || {}) }, reminders: Array.isArray(parsed.reminders) && parsed.reminders.length === 4 ? parsed.reminders : def.reminders };
+      mountedMiniLiters = null; mountedLargeLiters = null;
+      saveState(false); syncNativeReminders();
+      renderHome(); renderShelf(); renderCalendar(); renderSettings();
+      showToast('Cloud Restored', 'Your progress was synced from Google.');
+    }
+  } catch (e) {}
+};
+
+/* =========================================================
+   8. SHELF, HISTORY & MIRROR
+   ========================================================= */
+function buildBottleSVG(prod, uid) {
+  const pct = Math.min(1, Math.max(0, prod.count / Math.max(1, prod.target)));
+  const color = prod.color || '#60A5FA', shape = prod.shape || 'dropper';
+  let bodyY = 48, bodyH = 112, bodyX = 28, bodyW = 64, rx = 16, capMarkup = '', pipetteMarkup = '';
+  if (shape === 'dropper') {
+    bodyY = 52; bodyH = 108; bodyX = 28; bodyW = 64; rx = 18;
+    capMarkup = `<rect x="46" y="14" width="28" height="22" rx="12" fill="#1E293B" /><rect x="41" y="34" width="38" height="14" rx="3" fill="#CBD5E1" />`;
+    pipetteMarkup = `<rect x="57.5" y="54" width="5" height="84" rx="2.5" fill="rgba(15,23,42,0.1)" />`;
+  } else if (shape === 'pump') {
+    bodyY = 46; bodyH = 114; bodyX = 29; bodyW = 62; rx = 15;
+    capMarkup = `<rect x="54" y="21" width="12" height="14" fill="#1E293B" /><rect x="52" y="17" width="32" height="8" rx="4" fill="#1E293B" /><rect x="43" y="34" width="34" height="12" rx="4" fill="#CBD5E1" />`;
+  } else if (shape === 'jar') {
+    bodyY = 66; bodyH = 92; bodyX = 16; bodyW = 88; rx = 20;
+    capMarkup = `<rect x="20" y="42" width="80" height="20" rx="8" fill="#1E293B" /><rect x="20" y="59" width="80" height="4" fill="#CBD5E1" />`;
+  } else {
+    bodyY = 44; bodyH = 116; bodyX = 31; bodyW = 58; rx = 14;
+    capMarkup = `<rect x="42" y="24" width="36" height="18" rx="6" fill="#1E293B" /><rect x="45" y="40" width="30" height="4" fill="#CBD5E1" />`;
+  }
+  const yOffset = (bodyH - 6) * (1 - pct), baseTop = bodyY + 3;
+  const wavePath = `M -60 0 Q -30 -5 0 0 T 60 0 T 120 0 T 180 0 T 240 0 T 300 0 L 300 180 L -60 180 Z`;
+  return `
+  <svg viewBox="0 0 120 176" width="100%" height="100%">
+    <defs><clipPath id="vClip_${uid}"><rect x="${bodyX+2}" y="${bodyY+2}" width="${bodyW-4}" height="${bodyH-4}" rx="${rx-2}" /></clipPath></defs>
+    <ellipse cx="60" cy="${bodyY + bodyH + 5}" rx="${bodyW * 0.52}" ry="7" fill="rgba(15,23,42,0.06)" />
+    ${capMarkup}
+    <rect x="${bodyX}" y="${bodyY}" width="${bodyW}" height="${bodyH}" rx="${rx}" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8" />
+    ${pipetteMarkup}
+    <g clip-path="url(#vClip_${uid})">
+      <g class="water-fill-group" style="transform: translateY(${(baseTop + yOffset).toFixed(1)}px);">
+        <g class="wave-loop-2" opacity="0.45"><path d="${wavePath}" fill="${color}" /></g>
+        <g class="wave-loop-1"><path d="${wavePath}" fill="${color}" opacity="0.85" /></g>
+      </g>
+    </g>
+    <rect x="${bodyX+6}" y="${bodyY+10}" width="5" height="${bodyH-24}" rx="2.5" fill="rgba(255,255,255,0.65)" />
+    <rect x="${bodyX}" y="${bodyY}" width="${bodyW}" height="${bodyH}" rx="${rx}" fill="none" stroke="rgba(15,23,42,0.12)" stroke-width="1.4" />
+  </svg>`;
+}
+
+function renderShelf() {
+  document.getElementById('shelfGrid').innerHTML = state.products.map(p => {
+    const pct = Math.min(100, Math.round((p.count / Math.max(1, p.target)) * 100));
+    const isFull = p.count >= p.target;
+    return `<div class="bottle-card" onclick="openInspector('${p.id}')"><div class="bottle-pct-pill ${isFull ? 'full' : ''}">${isFull ? '100%' : pct + '%'}</div><div class="bottle-stage">${buildBottleSVG(p, 'sh_' + p.id)}</div><div class="bottle-name">${p.name}</div><div class="bottle-count">${p.count} / ${p.target} rituals</div></div>`;
+  }).join('');
+  const vGrid = document.getElementById('vaultGrid');
+  vGrid.innerHTML = !state.vault.length
+    ? `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--ink-3);font-size:13px;">Fill any active bottle to 100% to seal it in your Crystal Vault.</div>`
+    : state.vault.map((v, i) => `<div class="bottle-card"><div class="bottle-pct-pill full">SEALED</div><div class="bottle-stage">${buildBottleSVG({ ...v, count: v.target }, 'vt_' + i)}</div><div class="bottle-name">${v.name}</div><div class="bottle-count">${v.completedOn}</div></div>`).join('');
+}
+
+function openInspector(id) {
+  const p = state.products.find(x => x.id === id); if (!p) return;
+  const isFull = p.count >= p.target;
+  openSheet(`<div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;"><div style="width:76px;height:112px;flex-shrink:0;">${buildBottleSVG(p, 'in_' + p.id)}</div><div><div style="font-size:18px;font-weight:700;">${p.name}</div><div style="font-size:13px;color:var(--ink-3);margin-top:2px;">${p.sub}</div><div style="font-size:13px;font-weight:600;margin-top:8px;">${p.count} / ${p.target} rituals completed</div></div></div>${isFull ? `<button class="btn-primary" style="margin-bottom:8px;" onclick="graduateToVault('${p.id}')">Seal in Crystal Vault</button>` : ''}<div style="display:flex;gap:8px;"><button class="btn-secondary" style="color:var(--red);" onclick="state.products=state.products.filter(x=>x.id!=='${p.id}');saveState();closeSheet();renderShelf();renderHome();">Remove</button><button class="btn-secondary" onclick="closeSheet()">Done</button></div>`);
+}
+function graduateToVault(id) {
+  const p = state.products.find(x => x.id === id); if (!p) return;
+  state.vault.unshift({ ...p, completedOn: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) });
+  p.count = 0; saveState(); closeSheet(); renderShelf(); showToast('Sealed in Vault', `${p.name} graduated to your Crystal Vault.`);
+}
+const SWATCHES = ['#60A5FA', '#FBBF24', '#94A3B8', '#FB923C', '#F472B6', '#34D399', '#A78BFA', '#F87171'];
+let craftColor = SWATCHES[0];
+function openCraftSheet() {
+  openSheet(`<div style="font-size:18px;font-weight:700;margin-bottom:12px;">Add Skincare Product</div><label class="field-label" style="margin-top:0;">Product Name</label><input class="field-input" id="cName" placeholder="e.g., Vitamin C Serum" /><label class="field-label">Role / Formula</label><input class="field-input" id="cSub" placeholder="e.g., Morning Antioxidant" /><label class="field-label">Bottle Type</label><select class="field-select" id="cShape"><option value="dropper">Serum Dropper</option><option value="pump">Pump Cleanser</option><option value="jar">Moisturizer Jar</option><option value="tube">Sunscreen Tube</option></select><label class="field-label">Rituals to Fill Bottle</label><input class="field-input" id="cTarget" type="number" min="5" max="365" value="30" /><label class="field-label">Liquid Color</label><div class="swatch-row" id="cSwatches"></div><button class="btn-primary" style="margin-top:20px;" onclick="saveCraftedVessel()">Add to Shelf</button>`);
+  renderCraftSwatches();
+}
+function renderCraftSwatches() { const el = document.getElementById('cSwatches'); if (el) el.innerHTML = SWATCHES.map(c => `<div class="swatch ${c === craftColor ? 'active' : ''}" style="background:${c};" onclick="craftColor='${c}';renderCraftSwatches();"></div>`).join(''); }
+function saveCraftedVessel() {
+  const name = (document.getElementById('cName').value || '').trim(); if (!name) return;
+  state.products.push({ id: 'p_' + Date.now(), name, sub: (document.getElementById('cSub').value || '').trim() || 'Daily Skincare', shape: document.getElementById('cShape').value, color: craftColor, count: 0, target: Math.max(5, Number(document.getElementById('cTarget').value) || 30), essential: false });
+  saveState(); closeSheet(); renderShelf(); renderHome(); showToast('Product Added', `${name} placed on your shelf.`);
+}
+
+let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
+function getDayStatus(dateKey) {
+  const dayLogs = state.logs.filter(l => l.date === dateKey);
+  if (dayLogs.length > 0) {
+    const uniq = new Set(dayLogs.flatMap(l => l.productIds || []));
+    return uniq.size >= Math.max(3, state.products.length) ? 'green' : 'yellow';
+  }
+  const todayKey = toDateKey(new Date());
+  if (dateKey < todayKey && dateKey >= (state.createdDate || todayKey)) return 'red';
+  return 'neutral';
+}
+function computeStreak() {
+  let s = 0; const d = new Date();
+  for (let i = 0; i < 365; i++) {
+    if (state.logs.some(l => l.date === toDateKey(d))) s++; else if (i > 0) break;
+    d.setDate(d.getDate() - 1);
+  }
+  return s;
+}
+function changeCalMonth(delta) { calMonth += delta; if (calMonth < 0) { calMonth = 11; calYear--; } if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
+function renderCalendar() {
+  const mNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calMonthTitle').textContent = `${mNames[calMonth]} ${calYear}`;
+  const first = new Date(calYear, calMonth, 1), offset = (first.getDay() + 6) % 7, days = new Date(calYear, calMonth + 1, 0).getDate(), todayKey = toDateKey(new Date());
+  let html = '', full = 0, active = 0, tracked = 0;
+  for (let i = 0; i < offset; i++) html += `<div class="cal-tile empty"></div>`;
+  for (let d = 1; d <= days; d++) {
+    const key = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const st = getDayStatus(key);
+    if (st === 'green') { full++; active++; tracked++; } else if (st === 'yellow') { active++; tracked++; } else if (st === 'red') tracked++;
+    html += `<div class="cal-tile ${st !== 'neutral' ? 'status-' + st : ''} ${key === todayKey ? 'today' : ''}" onclick="openDaySheet('${key}')">${d}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+  document.getElementById('statFullDays').textContent = full;
+  document.getElementById('statConsistency').textContent = tracked ? Math.round((active / tracked) * 100) + '%' : '100%';
+  document.getElementById('statStreak').textContent = computeStreak() + 'd';
+}
+function openDaySheet(dateKey) {
+  const logs = state.logs.filter(l => l.date === dateKey);
+  openSheet(`<div style="font-size:12px;font-weight:700;color:var(--ink-3);">${dateKey}</div><div style="font-size:20px;font-weight:700;margin:4px 0 16px;">${logs.length ? 'Ritual Logged' : 'Log or Backdate Day'}</div><div style="display:flex;flex-direction:column;gap:8px;"><button class="btn-primary" onclick="backdateDay('${dateKey}','full')">Log Full Routine (Green)</button><button class="btn-secondary" onclick="backdateDay('${dateKey}','survival')">Log 1-2 Steps (Yellow)</button>${logs.length ? `<button class="btn-secondary" style="color:var(--red);" onclick="state.logs=state.logs.filter(l=>l.date!=='${dateKey}');saveState();closeSheet();renderCalendar();renderHome();">Clear Day</button>` : ''}</div>`);
+}
+function backdateDay(dateKey, mode) {
+  const ids = mode === 'full' ? state.products.map(p => p.id) : state.products.slice(0, Math.min(2, state.products.length)).map(p => p.id);
+  state.logs.push({ id: 'bd_' + Date.now(), date: dateKey, ts: Date.now(), productIds: ids, feel: 80, period: 'PM' });
+  saveState(); closeSheet(); renderCalendar(); renderHome();
+}
+
+let mirrorPhotos = [], cameraStream = null, ghostOn = false, reelTimer = null;
+function loadNativePhotos() {
+  if (window.AndroidBridge && window.AndroidBridge.listNativePhotos) { try { mirrorPhotos = JSON.parse(window.AndroidBridge.listNativePhotos()); } catch (e) { mirrorPhotos = []; } }
+  else { try { mirrorPhotos = JSON.parse(localStorage.getItem('lumiere_web_photos') || '[]'); } catch (e) { mirrorPhotos = []; } }
+  document.getElementById('photoCountSub').textContent = `${mirrorPhotos.length} saved photo${mirrorPhotos.length === 1 ? '' : 's'}`;
+  document.getElementById('mirrorEmptyState').style.display = mirrorPhotos.length ? 'none' : 'block';
+  document.getElementById('mirrorGalleryGrid').innerHTML = mirrorPhotos.map((p, i) => `<div class="mirror-photo-card" onclick="inspectMirrorPhoto(${i})"><img src="${p.url}" alt="" /><div class="mirror-photo-date">Day ${i+1} • ${p.label}</div></div>`).join('');
+}
+function inspectMirrorPhoto(i) {
+  const p = mirrorPhotos[i]; if (!p) return;
+  openSheet(`<div style="font-size:15px;font-weight:700;margin-bottom:12px;">Day ${i+1} • ${p.label}</div><img src="${p.url}" style="width:100%;max-height:50vh;object-fit:cover;border-radius:16px;margin-bottom:16px;" /><div style="display:flex;gap:8px;"><button class="btn-secondary" style="color:var(--red);" onclick="deletePhoto('${p.id}')">Delete</button><button class="btn-secondary" onclick="closeSheet()">Close</button></div>`);
+}
+function deletePhoto(id) {
+  if (window.AndroidBridge && window.AndroidBridge.deleteNativePhoto) window.AndroidBridge.deleteNativePhoto(id);
+  else { mirrorPhotos = mirrorPhotos.filter(p => p.id !== id); localStorage.setItem('lumiere_web_photos', JSON.stringify(mirrorPhotos)); }
+  closeSheet(); loadNativePhotos();
+}
+async function openCameraOverlay() {
+  document.getElementById('cameraOverlay').classList.add('open');
+  if (window.AndroidBridge && window.AndroidBridge.requestCameraPermission) window.AndroidBridge.requestCameraPermission();
+  try { cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 1280 } }, audio: false }); document.getElementById('cameraVideo').srcObject = cameraStream; }
+  catch (e) { showToast('Camera Access', 'Allow camera permission or import from gallery.'); }
+}
+function closeCameraOverlay() { captureFromComplete = false; if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; } document.getElementById('cameraOverlay').classList.remove('open'); }
+function toggleGhostOverlay() {
+  ghostOn = !ghostOn; const img = document.getElementById('ghostOverlayImg'), btn = document.getElementById('ghostToggleBtn');
+  if (ghostOn && mirrorPhotos.length) { img.src = mirrorPhotos[0].url; img.style.display = 'block'; btn.textContent = 'Ghost: ON'; }
+  else { img.style.display = 'none'; btn.textContent = 'Ghost: OFF'; }
+}
+function savePhotoDataUrl(url) {
+  let savedUrl = url;
+  if (window.AndroidBridge && window.AndroidBridge.saveNativePhoto) {
+    const nativeUrl = window.AndroidBridge.saveNativePhoto(url);
+    if (nativeUrl) savedUrl = nativeUrl;
+  } else {
+    mirrorPhotos.push({ id: 'ph_' + Date.now(), ts: Date.now(), label: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), url });
+    localStorage.setItem('lumiere_web_photos', JSON.stringify(mirrorPhotos));
+  }
+  const fromComplete = captureFromComplete;
+  captureFromComplete = false;
+  closeCameraOverlay();
+  loadNativePhotos();
+  if (fromComplete) {
+    postRitualPhotoUrl = savedUrl;
+    updatePostRitualPhotoCard();
+  }
+  showToast('Photo Saved', 'Saved to your Skin Mirror vault.');
+}
+function captureMirrorPhoto() {
+  const v = document.getElementById('cameraVideo'); if (!v.videoWidth) return;
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+  const ctx = c.getContext('2d'); ctx.translate(c.width, 0); ctx.scale(-1, 1); ctx.drawImage(v, 0, 0);
+  savePhotoDataUrl(c.toDataURL('image/jpeg', 0.86));
+}
+function handleFallbackFile(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => savePhotoDataUrl(ev.target.result); r.readAsDataURL(f); }
+function openCompareOverlay() {
+  if (mirrorPhotos.length < 2) { showToast('Need 2 Photos', 'Capture at least 2 photos to compare.'); return; }
+  const opts = mirrorPhotos.map((p, i) => `<option value="${i}">Day ${i+1} (${p.label})</option>`).join('');
+  const sL = document.getElementById('selectLeftPhoto'), sR = document.getElementById('selectRightPhoto');
+  sL.innerHTML = opts; sR.innerHTML = opts; sL.value = '0'; sR.value = String(mirrorPhotos.length - 1);
+  document.getElementById('compareOverlay').classList.add('open'); setTimeout(renderCompare, 50);
+}
+function closeCompareOverlay() { document.getElementById('compareOverlay').classList.remove('open'); }
+function renderCompare() {
+  const l = Number(document.getElementById('selectLeftPhoto').value || 0), r = Number(document.getElementById('selectRightPhoto').value || mirrorPhotos.length - 1);
+  const vp = document.getElementById('splitViewport');
+  document.getElementById('compareLeftImg').src = mirrorPhotos[l].url; document.getElementById('compareLeftImg').style.width = vp.clientWidth + 'px';
+  document.getElementById('compareRightImg').src = mirrorPhotos[r].url;
+  document.getElementById('leftDateBadge').textContent = `DAY ${l+1}`; document.getElementById('rightDateBadge').textContent = `DAY ${r+1}`;
+}
+const splitVp = document.getElementById('splitViewport'); let dragSplit = false;
+splitVp.addEventListener('pointerdown', e => { dragSplit = true; updateSplit(e.clientX); });
+splitVp.addEventListener('pointermove', e => { if (dragSplit) updateSplit(e.clientX); });
+window.addEventListener('pointerup', () => dragSplit = false);
+function updateSplit(cx) {
+  const rect = splitVp.getBoundingClientRect();
+  const pct = Math.max(6, Math.min(94, ((cx - rect.left) / rect.width) * 100));
+  document.getElementById('splitTopLayer').style.width = pct + '%'; document.getElementById('splitDivider').style.left = pct + '%';
+  document.getElementById('compareLeftImg').style.width = rect.width + 'px';
+}
+function openReelOverlay() {
+  if (mirrorPhotos.length < 2) { showToast('Need 2 Photos', 'Capture at least 2 photos to play reel.'); return; }
+  document.getElementById('reelOverlay').classList.add('open');
+  let i = 0; const img = document.getElementById('reelImg'), t = document.getElementById('reelDateTitle');
+  const step = () => { img.src = mirrorPhotos[i].url; t.textContent = `Day ${i+1} • ${mirrorPhotos[i].label}`; i = (i + 1) % mirrorPhotos.length; };
+  step(); reelTimer = setInterval(step, 900);
+}
+function closeReelOverlay() { clearInterval(reelTimer); document.getElementById('reelOverlay').classList.remove('open'); }
+
+/* =========================================================
+   9. SHEET, NAVIGATION & BACK BUTTON
+   ========================================================= */
+function openSheet(html) { document.getElementById('sheetBody').innerHTML = html; document.getElementById('universalSheet').classList.add('open'); }
+function closeSheet() { document.getElementById('universalSheet').classList.remove('open'); }
+
+function switchTab(tab) {
+  haptic('light');
+  ['home', 'shelf', 'history', 'mirror', 'settings'].forEach(t => {
+    document.getElementById('screen-' + t).classList.toggle('active', t === tab);
+    document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+  });
+  document.getElementById('mirrorActionBar').classList.toggle('visible', tab === 'mirror');
+  if (tab === 'home') renderHome();
+  if (tab === 'shelf') renderShelf();
+  if (tab === 'history') renderCalendar();
+  if (tab === 'mirror') loadNativePhotos();
+  if (tab === 'settings') renderSettings();
+}
+
+window.handleAndroidBack = function() {
+  if (document.getElementById('confirmModal').classList.contains('open')) { closeConfirmModal(); return true; }
+  if (document.getElementById('universalSheet').classList.contains('open')) { closeSheet(); return true; }
+  if (document.getElementById('cameraOverlay').classList.contains('open')) { closeCameraOverlay(); return true; }
+  if (document.getElementById('completeScreen').classList.contains('open')) { finishAndCloseRitual(); return true; }
+  if (document.getElementById('ritualScreen').classList.contains('open')) { closeRitualLogger(); return true; }
+  if (document.getElementById('journeyScreen').classList.contains('open')) { closeJourneyScreen(); return true; }
+  for (const id of ['skinTypeScreen', 'profileScreen', 'remindersScreen', 'waterScreen']) {
+    if (document.getElementById(id).classList.contains('open')) {
+      if (id === 'waterScreen') closeWaterScreen(); else closeSubScreen(id);
+      return true;
+    }
+  }
+  for (const id of ['selectorOverlay', 'cameraOverlay', 'compareOverlay', 'reelOverlay']) {
+    if (document.getElementById(id).classList.contains('open')) {
+      if (id === 'cameraOverlay') closeCameraOverlay();
+      else if (id === 'reelOverlay') closeReelOverlay();
+      else document.getElementById(id).classList.remove('open');
+      return true;
+    }
+  }
+  return false;
+};
+
+/* Boot */
+renderHome();
+renderShelf();
+renderCalendar();
+renderSettings();
+loadNativePhotos();
