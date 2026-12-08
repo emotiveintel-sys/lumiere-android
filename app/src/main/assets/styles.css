@@ -1894,3 +1894,28 @@
     opacity: 0;
     transition: none;
   }
+
+  /* =========================================================
+     V8: CODED 60 FPS SKINCARE ANIMATION CANVAS (ZERO VIDEO)
+     ========================================================= */
+  .ritual-visual-stage {
+    margin: 0 16px;
+    height: 308px !important;
+    border-radius: 28px !important;
+    background: #EFF9F6 !important;
+    border: 1px solid rgba(42, 168, 155, 0.14) !important;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 26px rgba(15, 23, 42, 0.06);
+  }
+  .ritual-anim-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+  }
