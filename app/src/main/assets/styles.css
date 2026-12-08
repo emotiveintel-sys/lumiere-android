@@ -1896,13 +1896,13 @@
   }
 
   /* =========================================================
-     V8: CODED 60 FPS SKINCARE ANIMATION CANVAS (ZERO VIDEO)
+     V10: 3D SKINCARE VIDEO ENGINE (STILL START + CROSSFADE / HOLD)
      ========================================================= */
   .ritual-visual-stage {
     margin: 0 16px;
     height: 308px !important;
     border-radius: 28px !important;
-    background: #EFF9F6 !important;
+    background: #F4FAF8 !important;
     border: 1px solid rgba(42, 168, 155, 0.14) !important;
     position: relative;
     overflow: hidden;
@@ -1911,11 +1911,39 @@
     justify-content: center;
     box-shadow: 0 8px 26px rgba(15, 23, 42, 0.06);
   }
-  .ritual-anim-canvas {
+  .ritual-art-img {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    display: block;
+    object-fit: cover;
+    object-position: center 36%;
+    z-index: 1;
+  }
+  .ritual-art-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 36%;
+    opacity: 0;
+    transition: opacity 0.42s linear;
+    z-index: 1;
     pointer-events: none;
+    will-change: opacity;
+  }
+  .ritual-art-video.under {
+    z-index: 2;
+    opacity: 1;
+    transition: none;
+  }
+  .ritual-art-video.over {
+    z-index: 3;
+    opacity: 1;
+  }
+  .ritual-art-video.hidden-deck {
+    z-index: 1;
+    opacity: 0;
+    transition: none;
   }

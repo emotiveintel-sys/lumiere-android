@@ -420,9 +420,11 @@
     <button class="skip-btn" id="ritualSkipBtn" onclick="skipCurrentStep()">Skip</button>
   </div>
 
-  <!-- Pure Coded 60 FPS Skincare Animation Stage (Zero Video Files, Zero Instruction Text) -->
+  <!-- Pure Visual 3D Skincare Video Stage (Zero Instruction Text) -->
   <div class="ritual-visual-stage" id="ritualVisualStage">
-    <canvas id="ritualAnimCanvas" class="ritual-anim-canvas"></canvas>
+    <img id="ritualArtImg" class="ritual-art-img" src="illustrations/cleanser_clean.jpg" alt="Skincare Application" />
+    <video id="ritualArtVideoA" class="ritual-art-video" muted playsinline webkit-playsinline preload="auto"></video>
+    <video id="ritualArtVideoB" class="ritual-art-video" muted playsinline webkit-playsinline preload="auto"></video>
   </div>
 
   <!-- Countdown Timer Section (Starts on Liquid Slide to Apply) -->
@@ -652,7 +654,6 @@
 </div>
 
 
-<script src="ritual_anim.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

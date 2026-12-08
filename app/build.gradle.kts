@@ -11,8 +11,8 @@ android {
         applicationId = "com.lumiere.skincare"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "9.0"
+        versionCode = 10
+        versionName = "10.0"
     }
 
     signingConfigs {
@@ -24,6 +24,10 @@ android {
                 keyPassword = "lumiere123"
             }
         }
+    }
+
+    androidResources {
+        noCompress += listOf("mp4", "webm")
     }
 
     compileOptions {
