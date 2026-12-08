@@ -420,19 +420,11 @@
     <button class="skip-btn" id="ritualSkipBtn" onclick="skipCurrentStep()">Skip</button>
   </div>
 
-  <!-- High-Detail Illustration Stage + Animated Step-by-Step Guide -->
+  <!-- Pure Visual Animated Skincare Demonstration (Seamless Intro + 60s Crossfade Loop) -->
   <div class="ritual-visual-stage" id="ritualVisualStage">
-    <img id="ritualArtImg" class="ritual-art-img" src="illustrations/cleanser.jpg" alt="Skincare Application Guide" />
-    <div class="ritual-mode-badge" id="ritualModeBadge">Gentle Cleanse</div>
-    <div class="ritual-guide-overlay" id="ritualZoneDots">
-      <div class="ritual-zone-dot" id="zoneDot0"></div>
-      <div class="ritual-zone-dot" id="zoneDot1"></div>
-      <div class="ritual-zone-dot" id="zoneDot2"></div>
-    </div>
-    <div class="ritual-guide-bar">
-      <span class="guide-step-num" id="guideStepNum">1</span>
-      <span class="guide-step-text" id="guideStepText">Massage gently in upward circles over cheeks &amp; T-zone</span>
-    </div>
+    <img id="ritualArtImg" class="ritual-art-img" src="illustrations/cleanser_clean.jpg" alt="Skincare Application" />
+    <video id="ritualArtVideoA" class="ritual-art-video" muted playsinline webkit-playsinline preload="auto"></video>
+    <video id="ritualArtVideoB" class="ritual-art-video" muted playsinline webkit-playsinline preload="auto"></video>
   </div>
 
   <!-- Countdown Timer Section (Starts on Liquid Slide to Apply) -->

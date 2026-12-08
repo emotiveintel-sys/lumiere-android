@@ -586,7 +586,6 @@ function toggleSelectVessel(id) {
    ========================================================= */
 let ritualQueue = [], ritualIdx = 0, ritualCompletedIds = [], ritualSkippedIds = [];
 let ritualTimerInterval = null, ritualSecondsLeft = 60, currentStepApplied = false;
-let guideCycleInterval = null, guideStepIdx = 0;
 let selectedMoodIdx = 1;
 let postRitualPhotoUrl = '';
 let captureFromComplete = false;
@@ -831,68 +830,128 @@ const ritualLiquidSlider = createLiquidSlider({
   onComplete: () => startPostApplyTimer()
 });
 
-/* Product-Specific High-Detail Illustrations & Exact Dermatological Order */
-const RITUAL_GUIDES = {
-  pump: {
-    img: 'illustrations/cleanser.jpg',
-    badge: 'Gentle Cleanse',
-    steps: [
-      { text: 'Massage foam gently across cheeks in soft upward circles', x: 38, y: 58 },
-      { text: 'Work gently over forehead, nose bridge & chin (T-zone)', x: 50, y: 38 },
-      { text: 'Sweep cleanly along jawline & upper neck, then rinse', x: 50, y: 78 }
-    ]
-  },
-  dropper: {
-    img: 'illustrations/serum.jpg',
-    badge: 'Press & Pat',
-    steps: [
-      { text: 'Place 2–3 serum drops onto clean cheeks (no skin contact)', x: 38, y: 54 },
-      { text: 'Press fingertips gently outward & upward across cheeks & forehead', x: 62, y: 52 },
-      { text: 'Smooth remaining serum lightly down your neck', x: 50, y: 78 }
-    ]
-  },
-  jar: {
-    img: 'illustrations/moisturizer.jpg',
-    badge: 'Barrier Seal',
-    steps: [
-      { text: 'Dot moisturizer evenly on both cheeks, forehead & chin', x: 36, y: 56 },
-      { text: 'Glide palms upward along cheekbones to lock in moisture', x: 64, y: 56 },
-      { text: 'Finish with gentle upward strokes along your neck', x: 50, y: 79 }
-    ]
-  },
-  tube: {
-    img: 'illustrations/sunscreen.jpg',
-    badge: 'Two-Finger SPF',
-    steps: [
-      { text: 'Measure two full finger-lengths of sunscreen lotion', x: 32, y: 58 },
-      { text: 'Dot across forehead, nose & cheeks and blend evenly', x: 50, y: 40 },
-      { text: 'Coat jawline, ears & neck thoroughly for full UV shield', x: 58, y: 76 }
-    ]
-  }
+/* Product-Specific Animated Video Demonstrations (Intro Once -> Seamless 60s Crossfade Loop) */
+const RITUAL_MEDIA = {
+  pump:    { video: 'animations/cleanser.mp4',    poster: 'illustrations/cleanser_clean.jpg', loopFromRatio: 0.48 },
+  dropper: { video: 'animations/serum.mp4',       poster: 'illustrations/serum.jpg',          loopFromRatio: 0.48 },
+  jar:     { video: 'animations/moisturizer.mp4', poster: 'illustrations/moisturizer.jpg',    loopFromRatio: 0.48 },
+  tube:    { video: 'animations/sunscreen.mp4',   poster: 'illustrations/sunscreen.jpg',      loopFromRatio: 0.48 }
 };
 
-function startGuideCycle(shape) {
-  clearInterval(guideCycleInterval);
-  const guide = RITUAL_GUIDES[shape] || RITUAL_GUIDES.dropper;
-  guideStepIdx = 0;
+const ritualVideoBlobCache = {};
+let ritualMediaRequestToken = 0;
+let ritualLoopRafId = null;
+let ritualSwapTimeout = null;
 
-  function applyGuideFrame() {
-    const s = guide.steps[guideStepIdx % guide.steps.length];
-    document.getElementById('guideStepNum').textContent = String((guideStepIdx % guide.steps.length) + 1);
-    document.getElementById('guideStepText').textContent = s.text;
-    for (let i = 0; i < 3; i++) {
-      const dot = document.getElementById('zoneDot' + i);
-      const st = guide.steps[i];
-      dot.style.left = st.x + '%';
-      dot.style.top = st.y + '%';
-      dot.classList.toggle('active', i === (guideStepIdx % guide.steps.length));
+function stopRitualAnimation() {
+  ritualMediaRequestToken++;
+  if (ritualLoopRafId) { cancelAnimationFrame(ritualLoopRafId); ritualLoopRafId = null; }
+  if (ritualSwapTimeout) { clearTimeout(ritualSwapTimeout); ritualSwapTimeout = null; }
+  ['ritualArtVideoA', 'ritualArtVideoB'].forEach(id => {
+    const v = document.getElementById(id);
+    if (v) {
+      try { v.pause(); } catch (e) {}
+      v.className = 'ritual-art-video hidden-deck';
     }
+  });
+}
+
+async function loadRitualAnimation(shape) {
+  stopRitualAnimation();
+  const token = ritualMediaRequestToken;
+  const media = RITUAL_MEDIA[shape] || RITUAL_MEDIA.dropper;
+  const imgEl = document.getElementById('ritualArtImg');
+  const vidA = document.getElementById('ritualArtVideoA');
+  const vidB = document.getElementById('ritualArtVideoB');
+
+  imgEl.src = media.poster;
+
+  try {
+    let blobUrl = ritualVideoBlobCache[media.video];
+    if (!blobUrl) {
+      const resp = await fetch(media.video);
+      if (!resp.ok) return;
+      const blob = await resp.blob();
+      if (!blob || blob.size < 1024) return;
+      blobUrl = URL.createObjectURL(blob);
+      ritualVideoBlobCache[media.video] = blobUrl;
+    }
+    if (token !== ritualMediaRequestToken) return;
+
+    [vidA, vidB].forEach(v => {
+      v.muted = true;
+      v.loop = false;
+      v.playsInline = true;
+      v.src = blobUrl;
+      v.load();
+    });
+
+    const waitReady = v => new Promise(resolve => {
+      if (v.readyState >= 2) { resolve(); return; }
+      const done = () => { v.removeEventListener('canplay', done); resolve(); };
+      v.addEventListener('canplay', done);
+    });
+
+    await Promise.all([waitReady(vidA), waitReady(vidB)]);
+    if (token !== ritualMediaRequestToken) return;
+
+    const dur = (vidA.duration && isFinite(vidA.duration)) ? vidA.duration : 8.0;
+    const loopStart = Math.max(0.2, Math.min(dur - 1.5, dur * (media.loopFromRatio || 0.48)));
+    const fadeDur = Math.min(0.45, Math.max(0.22, (dur - loopStart) * 0.14));
+
+    // Deck A starts from 0.0s (clean bare face -> hands rise -> product applied)
+    // Deck B is pre-cued at loopStart (steady circular massage second half)
+    vidA.currentTime = 0;
+    vidB.currentTime = loopStart;
+    vidA.className = 'ritual-art-video over';
+    vidB.className = 'ritual-art-video hidden-deck';
+
+    await vidA.play().catch(() => {});
+    if (token !== ritualMediaRequestToken) return;
+
+    let active = vidA;
+    let standby = vidB;
+    let swapping = false;
+
+    function monitorSeamlessLoop() {
+      if (token !== ritualMediaRequestToken) return;
+      if (!swapping && active.duration && active.currentTime >= (dur - fadeDur - 0.05)) {
+        swapping = true;
+        if (Math.abs(standby.currentTime - loopStart) > 0.15) {
+          standby.currentTime = loopStart;
+        }
+        // Keep active solid underneath while standby crossfades smoothly on top (zero flash)
+        active.className = 'ritual-art-video under';
+        standby.className = 'ritual-art-video';
+        standby.style.zIndex = '3';
+        standby.play().then(() => {
+          if (token !== ritualMediaRequestToken) return;
+          requestAnimationFrame(() => {
+            standby.className = 'ritual-art-video over';
+          });
+          ritualSwapTimeout = setTimeout(() => {
+            if (token !== ritualMediaRequestToken) return;
+            try { active.pause(); } catch (e) {}
+            active.className = 'ritual-art-video hidden-deck';
+            active.style.zIndex = '';
+            standby.style.zIndex = '';
+            active.currentTime = loopStart; // Pre-cue for next seamless cycle
+            const prev = active;
+            active = standby;
+            standby = prev;
+            swapping = false;
+          }, 440);
+        }).catch(() => {
+          swapping = false;
+        });
+      }
+      ritualLoopRafId = requestAnimationFrame(monitorSeamlessLoop);
+    }
+
+    ritualLoopRafId = requestAnimationFrame(monitorSeamlessLoop);
+  } catch (e) {
+    // Graceful fallback keeps illustration visible
   }
-  applyGuideFrame();
-  guideCycleInterval = setInterval(() => {
-    guideStepIdx = (guideStepIdx + 1) % guide.steps.length;
-    applyGuideFrame();
-  }, 4200);
 }
 
 function launchSelectedRitual() {
@@ -940,15 +999,12 @@ function renderRitualStep() {
     return;
   }
 
-  const guide = RITUAL_GUIDES[p.shape] || RITUAL_GUIDES.dropper;
   document.getElementById('ritualStepBadge').textContent = `Step ${ritualIdx + 1} of ${ritualQueue.length}`;
   document.getElementById('ritualProdName').textContent = p.name;
   document.getElementById('ritualProdSub').textContent = p.sub;
-  document.getElementById('ritualModeBadge').textContent = guide.badge;
-  document.getElementById('ritualArtImg').src = guide.img;
   document.getElementById('ritualSkipBtn').style.visibility = 'visible';
 
-  startGuideCycle(p.shape);
+  loadRitualAnimation(p.shape);
 
   ritualSecondsLeft = 60;
   const cdEl = document.getElementById('ritualCountdownNum');
@@ -1021,7 +1077,7 @@ function stopRitualTimer() {
 
 function closeRitualLogger() {
   stopRitualTimer();
-  clearInterval(guideCycleInterval);
+  stopRitualAnimation();
   document.getElementById('ritualScreen').classList.remove('open');
 }
 
@@ -1054,7 +1110,7 @@ function openPostRitualCamera() {
 }
 
 function openCompleteScreen() {
-  clearInterval(guideCycleInterval);
+  stopRitualAnimation();
   document.getElementById('ritualScreen').classList.remove('open');
   const dayNum = getDaysElapsed() + 1;
   document.getElementById('completeDayLabel').textContent = `Skincare Ritual • Day ${dayNum}`;
