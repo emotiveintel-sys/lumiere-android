@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
     private lateinit var photosDir: File
-    private var topInsetDp = 32
+    private var topInsetDp = 38
     private var bottomInsetDp = 20
     private var firebaseReady = false
     private var googleSignInClient: GoogleSignInClient? = null
@@ -87,7 +87,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Clean light theme with crisp dark status & nav bar icons
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
@@ -160,9 +159,11 @@ class MainActivity : ComponentActivity() {
         setContentView(webView)
 
         ViewCompat.setOnApplyWindowInsetsListener(webView) { _, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val insets = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
             val density = resources.displayMetrics.density
-            topInsetDp = (insets.top / density).toInt().coerceAtLeast(24)
+            topInsetDp = (insets.top / density).toInt().coerceAtLeast(32)
             bottomInsetDp = (insets.bottom / density).toInt().coerceAtLeast(16)
             pushInsetsToWeb()
             windowInsets

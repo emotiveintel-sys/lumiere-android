@@ -23,7 +23,6 @@ class ConciergeNotificationWorker(
         val message = inputData.getString("MESSAGE") ?: "Time for your daily skincare ritual."
         val prefs = applicationContext.getSharedPreferences("lumiere_prefs", Context.MODE_PRIVATE)
 
-        // Smart suppression: skip if user logged a ritual within the last 2 hours
         val lastLogMs = prefs.getLong("last_ritual_ts", 0L)
         val hoursSinceLast = (System.currentTimeMillis() - lastLogMs) / (1000.0 * 60.0 * 60.0)
         if (hoursSinceLast < 2.0) {
@@ -36,7 +35,7 @@ class ConciergeNotificationWorker(
 }
 
 object ConciergeScheduler {
-    private const val CHANNEL_ID = "lumiere_reminders_v4"
+    private const val CHANNEL_ID = "lumiere_reminders_v5"
 
     private val defaultRemindersJson = """[
         {"id":"MORNING","time":"07:00","enabled":true,"title":"Your skin is still asleep","message":"Heyy you woke up already, but your skin is still sleeping beneath a layer of dead cells. Complete your skincare to peel them off."},
@@ -70,7 +69,7 @@ object ConciergeScheduler {
                 val title = item.optString("title", "LUMIÈRE Reminder")
                 val message = item.optString("message", "Complete your skincare ritual.")
 
-                val workName = "lumiere_v4_$id"
+                val workName = "lumiere_v5_$id"
                 if (!enabled) {
                     WorkManager.getInstance(context).cancelUniqueWork(workName)
                 } else {
