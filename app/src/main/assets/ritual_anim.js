@@ -1,6 +1,9 @@
 /* =========================================================
-   LUMIÈRE V8 — 60 FPS CODED SKINCARE ANIMATION ENGINE
-   Pure JavaScript + HTML5 Canvas (Zero MP4 video files)
+   LUMIÈRE V9 — PRECISION 60 FPS SKINCARE ANIMATION ENGINE
+   - Still bare-face open-eyes portrait until user slides to apply
+   - Full hands + forearms extending cleanly past bottom edge
+   - Clean non-blinking closed eyelids once eyes close
+   - Exact step choreography for Cleanser, Serum, Moisturizer & Sunscreen
    ========================================================= */
 (function () {
   'use strict';
@@ -8,120 +11,86 @@
   const SPRITE_SOURCES = {
     face: 'illustrations/cleanser_clean.jpg',
     eyesClosed: 'sprites/eyes_closed.png',
-    hand: 'sprites/hand_clean.png',
-    dropper: 'sprites/dropper.png',
-    handSpf: 'sprites/hand_spf.png'
+    armHand: 'sprites/arm_hand.png',
+    armDropper: 'sprites/arm_dropper.png'
   };
 
   const sprites = {};
-  let spritesReady = false;
 
   function preloadSprites() {
-    let loaded = 0;
-    const keys = Object.keys(SPRITE_SOURCES);
-    keys.forEach(k => {
+    Object.keys(SPRITE_SOURCES).forEach(k => {
       const img = new Image();
-      img.onload = () => {
-        loaded++;
-        if (loaded === keys.length) spritesReady = true;
-      };
       img.src = SPRITE_SOURCES[k];
       sprites[k] = img;
     });
   }
   preloadSprites();
 
-  // Smooth easing utilities
   function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
-  function smoothstep(edge0, edge1, x) {
-    const t = clamp01((x - edge0) / (edge1 - edge0));
+  function smoothstep(e0, e1, x) {
+    const t = clamp01((x - e0) / (e1 - e0));
     return t * t * (3 - 2 * t);
   }
   function easeOutCubic(t) { t = clamp01(t); return 1 - Math.pow(1 - t, 3); }
   function easeInOutSine(t) { t = clamp01(t); return -(Math.cos(Math.PI * t) - 1) / 2; }
   function lerp(a, b, t) { return a + (b - a) * t; }
 
-  // Active engine state
   let rafId = null;
   let activeMode = 'pump'; // 'pump' | 'dropper' | 'jar' | 'tube'
   let startTime = 0;
-  let lastTime = 0;
   let isApplying = false;
 
-  // Dynamic particle pools
-  let foamPuffs = [];
+  // Foam puffs for Cleanser (spawn dynamically as hands rub each zone!)
+  let cleanserFoam = [];
+
+  // Serum droplets (spawn dynamically from dropper tip over left cheek, right cheek, forehead)
   let serumDrops = [];
-  let creamMarks = [];
-  let spfDots = [];
-  let shimmerParticles = [];
 
-  function resetPools() {
-    foamPuffs = [];
-    serumDrops = [];
-    creamMarks = [];
-    spfDots = [];
-    shimmerParticles = [];
+  // Spots for Moisturizer & Sunscreen (appear when fingertips tap each spot; fade as hands spread)
+  let applySpots = [];
 
-    // Pre-seed organic foam puff locations on cheeks, nose bridge, forehead, chin
-    const cheekSeeds = [
-      // Left cheek cluster
-      { x: 0.382, y: 0.540, r: 0.026, ph: 0.0, delay: 0.0 },
-      { x: 0.405, y: 0.562, r: 0.030, ph: 1.1, delay: 0.12 },
-      { x: 0.372, y: 0.576, r: 0.024, ph: 2.3, delay: 0.22 },
-      { x: 0.415, y: 0.530, r: 0.021, ph: 3.4, delay: 0.32 },
-      { x: 0.390, y: 0.592, r: 0.022, ph: 4.2, delay: 0.44 },
-      { x: 0.365, y: 0.550, r: 0.018, ph: 5.0, delay: 0.52 },
-      // Right cheek cluster
-      { x: 0.618, y: 0.540, r: 0.026, ph: 0.4, delay: 0.0 },
-      { x: 0.595, y: 0.562, r: 0.030, ph: 1.7, delay: 0.12 },
-      { x: 0.628, y: 0.576, r: 0.024, ph: 2.8, delay: 0.22 },
-      { x: 0.585, y: 0.530, r: 0.021, ph: 3.9, delay: 0.32 },
-      { x: 0.610, y: 0.592, r: 0.022, ph: 4.8, delay: 0.44 },
-      { x: 0.635, y: 0.550, r: 0.018, ph: 5.5, delay: 0.52 },
-      // Forehead & chin subtle foam
-      { x: 0.465, y: 0.305, r: 0.020, ph: 0.9, delay: 0.65 },
-      { x: 0.535, y: 0.305, r: 0.020, ph: 2.1, delay: 0.70 },
-      { x: 0.500, y: 0.292, r: 0.023, ph: 3.2, delay: 0.78 },
-      { x: 0.500, y: 0.695, r: 0.020, ph: 1.5, delay: 0.60 }
-    ];
-    foamPuffs = cheekSeeds;
-
-    // Pre-seed moisturizer silky cream streaks
-    creamMarks = [
-      { x: 0.392, y: 0.552, rx: 0.036, ry: 0.016, rot: -0.45, born: 2.1 },
-      { x: 0.608, y: 0.552, rx: 0.036, ry: 0.016, rot: 0.45, born: 2.1 },
-      { x: 0.500, y: 0.295, rx: 0.042, ry: 0.014, rot: 0.0, born: 2.6 },
-      { x: 0.500, y: 0.505, rx: 0.012, ry: 0.022, rot: 0.0, born: 2.9 },
-      { x: 0.500, y: 0.700, rx: 0.024, ry: 0.012, rot: 0.0, born: 3.1 },
-      { x: 0.465, y: 0.835, rx: 0.028, ry: 0.013, rot: -0.3, born: 3.3 },
-      { x: 0.535, y: 0.835, rx: 0.028, ry: 0.013, rot: 0.3, born: 3.3 }
+  function initPools(mode) {
+    cleanserFoam = [
+      // Cheeks (born around t = 3.2..4.6s when hands rub cheeks first)
+      { x: 0.382, y: 0.542, r: 0.024, ph: 0.1, born: 3.1 },
+      { x: 0.406, y: 0.562, r: 0.028, ph: 1.2, born: 3.3 },
+      { x: 0.372, y: 0.576, r: 0.022, ph: 2.3, born: 3.5 },
+      { x: 0.414, y: 0.530, r: 0.019, ph: 3.1, born: 3.7 },
+      { x: 0.618, y: 0.542, r: 0.024, ph: 0.6, born: 3.1 },
+      { x: 0.594, y: 0.562, r: 0.028, ph: 1.7, born: 3.3 },
+      { x: 0.628, y: 0.576, r: 0.022, ph: 2.8, born: 3.5 },
+      { x: 0.586, y: 0.530, r: 0.019, ph: 3.6, born: 3.7 },
+      // Forehead (born around t = 5.4..6.4s when hands shift to forehead)
+      { x: 0.455, y: 0.305, r: 0.021, ph: 0.8, born: 5.3 },
+      { x: 0.500, y: 0.292, r: 0.024, ph: 1.9, born: 5.5 },
+      { x: 0.545, y: 0.305, r: 0.021, ph: 2.9, born: 5.7 },
+      // Nose & Chin (born around t = 7.0..7.8s when hands rub nose & chin)
+      { x: 0.500, y: 0.500, r: 0.014, ph: 1.4, born: 6.9 },
+      { x: 0.500, y: 0.692, r: 0.019, ph: 2.5, born: 7.3 }
     ];
 
-    // Pre-seed sunscreen neat dots across face & neck
-    spfDots = [
-      { x: 0.445, y: 0.290, r: 0.011, born: 3.6 },
-      { x: 0.500, y: 0.278, r: 0.012, born: 3.7 },
-      { x: 0.555, y: 0.290, r: 0.011, born: 3.8 },
-      { x: 0.500, y: 0.495, r: 0.010, born: 3.9 },
-      { x: 0.388, y: 0.545, r: 0.013, born: 4.0 },
-      { x: 0.422, y: 0.585, r: 0.011, born: 4.1 },
-      { x: 0.612, y: 0.545, r: 0.013, born: 4.0 },
-      { x: 0.578, y: 0.585, r: 0.011, born: 4.1 },
-      { x: 0.500, y: 0.695, r: 0.011, born: 4.2 },
-      { x: 0.465, y: 0.820, r: 0.012, born: 4.3 },
-      { x: 0.535, y: 0.820, r: 0.012, born: 4.3 }
-    ];
-
-    // Serum droplets scheduled during dropper pass
     serumDrops = [
-      { spawnT: 2.45, x: 0.398, y0: 0.505, y1: 0.562, landed: false, spread: 0 },
-      { spawnT: 3.25, x: 0.386, y0: 0.515, y1: 0.585, landed: false, spread: 0 },
-      { spawnT: 4.45, x: 0.505, y0: 0.265, y1: 0.312, landed: false, spread: 0 },
-      { spawnT: 5.55, x: 0.602, y0: 0.505, y1: 0.565, landed: false, spread: 0 }
+      { spawnT: 2.25, x: 0.395, y0: 0.495, y1: 0.558, spread: 0 },
+      { spawnT: 3.10, x: 0.382, y0: 0.512, y1: 0.582, spread: 0 },
+      { spawnT: 4.35, x: 0.605, y0: 0.495, y1: 0.558, spread: 0 },
+      { spawnT: 5.20, x: 0.618, y0: 0.512, y1: 0.582, spread: 0 },
+      { spawnT: 6.45, x: 0.500, y0: 0.255, y1: 0.305, spread: 0 }
+    ];
+
+    // Spots tapped onto face & neck during Moisturizer (jar) and Sunscreen (tube)
+    const isSpf = mode === 'tube';
+    applySpots = [
+      { x: 0.450, y: 0.292, tapT: 2.45, rx: isSpf ? 0.013 : 0.022, ry: isSpf ? 0.011 : 0.015, rot: 0.0 },
+      { x: 0.550, y: 0.292, tapT: 2.95, rx: isSpf ? 0.013 : 0.022, ry: isSpf ? 0.011 : 0.015, rot: 0.0 },
+      { x: 0.392, y: 0.552, tapT: 3.55, rx: isSpf ? 0.014 : 0.028, ry: isSpf ? 0.012 : 0.017, rot: -0.35 },
+      { x: 0.608, y: 0.552, tapT: 4.10, rx: isSpf ? 0.014 : 0.028, ry: isSpf ? 0.012 : 0.017, rot: 0.35 },
+      { x: 0.500, y: 0.502, tapT: 4.65, rx: isSpf ? 0.011 : 0.013, ry: isSpf ? 0.014 : 0.018, rot: 0.0 },
+      { x: 0.500, y: 0.692, tapT: 5.15, rx: isSpf ? 0.012 : 0.020, ry: isSpf ? 0.010 : 0.013, rot: 0.0 },
+      { x: 0.470, y: 0.825, tapT: 5.60, rx: isSpf ? 0.012 : 0.022, ry: isSpf ? 0.010 : 0.013, rot: -0.25 },
+      { x: 0.530, y: 0.825, tapT: 5.95, rx: isSpf ? 0.012 : 0.022, ry: isSpf ? 0.010 : 0.013, rot: 0.25 }
     ];
   }
 
-  // Compute cover-fit transform for the 920x755 portrait inside canvas (w x h)
   function getPortraitRect(cw, ch) {
     const img = sprites.face;
     const iw = (img && img.naturalWidth) ? img.naturalWidth : 920;
@@ -130,148 +99,123 @@
     const dw = iw * scale;
     const dh = ih * scale;
     const dx = (cw - dw) * 0.5;
-    // Focus slightly above center (0.36) so headband, full face, and neck stay framed cleanly
     const dy = (ch - dh) * 0.36;
     return { dx, dy, dw, dh };
   }
 
-  // Helper: Draw clean hand anchored at fingertips (0.21, 0.09)
-  // side = 'right' (viewer's right, unflipped) or 'left' (viewer's left, mirrored)
-  function drawHand(ctx, rect, nx, ny, opts) {
-    const img = sprites.hand;
+  /* =========================================================
+     FULL HAND + FOREARM DRAWER (EXTENDS TO BOTTOM OF SCREEN)
+     arm_hand.png is a right hand + forearm with fingertips near
+     top-left (x ~ 0.24, y ~ 0.03) and forearm bottom near y ~ 0.99.
+     ========================================================= */
+  function drawForearmHand(ctx, rect, ch, nx, ny, opts) {
+    const img = sprites.armHand;
     if (!img || !img.complete || !img.naturalWidth) return;
-    const side = opts.side || 'right';
-    const scale = (opts.scale || 0.39) * rect.dh / img.naturalHeight;
+    const side = opts.side || 'right'; // 'right' = viewer's right, 'left' = viewer's left (mirrored)
+    const scale = (opts.scale || 0.54) * rect.dh / img.naturalHeight;
     const rot = opts.rot || 0;
     const alpha = opts.alpha !== undefined ? opts.alpha : 1;
     if (alpha <= 0.01) return;
 
-    const px = rect.dx + nx * rect.dw;
-    const py = rect.dy + ny * rect.dh;
+    const tipX = rect.dx + nx * rect.dw;
+    const tipY = rect.dy + ny * rect.dh;
     const drawW = img.naturalWidth * scale;
     const drawH = img.naturalHeight * scale;
-    const anchorX = drawW * 0.22;
-    const anchorY = drawH * 0.11;
+
+    // Fingertip contact point in local sprite coords (top-left area of fingers)
+    const tipLocalX = drawW * 0.24;
+    const tipLocalY = drawH * 0.04;
 
     ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(px, py);
+    ctx.globalAlpha = clamp01(alpha);
+    ctx.translate(tipX, tipY);
     if (side === 'left') ctx.scale(-1, 1);
     ctx.rotate(rot);
 
-    // Soft warm skin-contact drop shadow
-    ctx.shadowColor = 'rgba(138, 92, 68, 0.16)';
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetX = side === 'left' ? -3 : 3;
-    ctx.shadowOffsetY = 6;
+    ctx.shadowColor = 'rgba(138, 92, 68, 0.14)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetX = side === 'left' ? -2 : 2;
+    ctx.shadowOffsetY = 4;
 
-    ctx.drawImage(img, -anchorX, -anchorY, drawW, drawH);
+    ctx.drawImage(img, -tipLocalX, -tipLocalY, drawW, drawH);
     ctx.restore();
   }
 
-  // Helper: Draw glass serum dropper anchored at glass tip (0.93, 0.95)
-  function drawDropper(ctx, rect, nx, ny, opts) {
-    const img = sprites.dropper;
+  /* =========================================================
+     FULL HAND + FOREARM HOLDING DROPPER DRAWER
+     arm_dropper.png has glass dropper tip near bottom-right (x ~ 0.90, y ~ 0.52)
+     and forearm extending down toward bottom-left.
+     ========================================================= */
+  function drawDropperArm(ctx, rect, nx, ny, opts) {
+    const img = sprites.armDropper;
     if (!img || !img.complete || !img.naturalWidth) return;
     const mirror = Boolean(opts.mirror);
-    const scale = (opts.scale || 0.36) * rect.dh / img.naturalHeight;
+    const scale = (opts.scale || 0.54) * rect.dh / img.naturalHeight;
     const rot = opts.rot || 0;
     const alpha = opts.alpha !== undefined ? opts.alpha : 1;
     if (alpha <= 0.01) return;
 
-    const px = rect.dx + nx * rect.dw;
-    const py = rect.dy + ny * rect.dh;
+    const tipX = rect.dx + nx * rect.dw;
+    const tipY = rect.dy + ny * rect.dh;
     const drawW = img.naturalWidth * scale;
     const drawH = img.naturalHeight * scale;
 
+    // Anchor at the serum dropper glass nozzle tip
+    const nozzleLocalX = drawW * 0.90;
+    const nozzleLocalY = drawH * 0.52;
+
     ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(px, py);
+    ctx.globalAlpha = clamp01(alpha);
+    ctx.translate(tipX, tipY);
     if (mirror) ctx.scale(-1, 1);
     ctx.rotate(rot);
 
     ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = 12;
     ctx.shadowOffsetY = 5;
 
-    ctx.drawImage(img, -drawW * 0.92, -drawH * 0.94, drawW, drawH);
+    ctx.drawImage(img, -nozzleLocalX, -nozzleLocalY, drawW, drawH);
     ctx.restore();
   }
 
-  // Helper: Draw two-finger sunscreen hand anchored near wrist/bottom-center
-  function drawSpfHand(ctx, rect, nx, ny, opts) {
-    const img = sprites.handSpf;
-    if (!img || !img.complete || !img.naturalWidth) return;
-    const scale = (opts.scale || 0.44) * rect.dh / img.naturalHeight;
-    const rot = opts.rot || 0;
-    const alpha = opts.alpha !== undefined ? opts.alpha : 1;
-    if (alpha <= 0.01) return;
-
-    const px = rect.dx + nx * rect.dw;
-    const py = rect.dy + ny * rect.dh;
-    const drawW = img.naturalWidth * scale;
-    const drawH = img.naturalHeight * scale;
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(px, py);
-    ctx.rotate(rot);
-
-    ctx.shadowColor = 'rgba(138, 92, 68, 0.18)';
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 6;
-
-    ctx.drawImage(img, -drawW * 0.5, -drawH * 0.55, drawW, drawH);
-    ctx.restore();
-  }
-
-  // Draw eyes closed layer (exact pixel alignment over bare portrait)
-  function drawEyesClosed(ctx, rect, opacity) {
+  /* =========================================================
+     CLOSED EYELIDS OVERLAY (LOCKED SOLID ONCE CLOSED — NO BLINK BLEED)
+     ========================================================= */
+  function drawClosedEyes(ctx, rect, closedAlpha) {
     const img = sprites.eyesClosed;
-    if (!img || !img.complete || opacity <= 0.01) return;
+    if (!img || !img.complete || closedAlpha <= 0.01) return;
+    const a = clamp01(closedAlpha);
     ctx.save();
-    ctx.globalAlpha = clamp01(opacity);
-    ctx.drawImage(
-      img,
-      rect.dx + 0.3391 * rect.dw,
-      rect.dy + 0.3695 * rect.dh,
-      0.3207 * rect.dw,
-      0.0993 * rect.dh
-    );
+    // Draw twice at full opacity once closed so open eyes underneath are completely covered
+    const passes = a > 0.85 ? 2 : 1;
+    for (let i = 0; i < passes; i++) {
+      ctx.globalAlpha = a;
+      ctx.drawImage(
+        img,
+        rect.dx + 0.3391 * rect.dw,
+        rect.dy + 0.3695 * rect.dh,
+        0.3207 * rect.dw,
+        0.0993 * rect.dh
+      );
+    }
     ctx.restore();
   }
 
-  // Subtle natural blink factor (0 = open, 1 = closed)
-  function getNaturalBlink(t) {
-    const period = 4.6;
-    const m = t % period;
-    if (m > 4.28 && m < 4.48) {
-      const p = (m - 4.28) / 0.20;
-      return Math.sin(p * Math.PI);
-    }
-    return 0;
-  }
-
-  // Soft radiant hydrated sheen over face & neck
-  function drawDewyGlow(ctx, rect, intensity, tintRgb) {
-    if (intensity <= 0.01) return;
-    const rgb = tintRgb || '255, 250, 235';
-    const spots = [
-      { x: 0.39, y: 0.54, r: 0.085 },
-      { x: 0.61, y: 0.54, r: 0.085 },
-      { x: 0.50, y: 0.30, r: 0.090 },
-      { x: 0.50, y: 0.51, r: 0.042 },
-      { x: 0.50, y: 0.83, r: 0.080 }
-    ];
+  function drawFoamLayers(ctx, rect, t) {
     ctx.save();
-    spots.forEach(s => {
-      const cx = rect.dx + s.x * rect.dw;
-      const cy = rect.dy + s.y * rect.dh;
-      const rad = s.r * rect.dw;
-      const g = ctx.createRadialGradient(cx, cy, rad * 0.05, cx, cy, rad);
-      g.addColorStop(0, `rgba(${rgb}, ${(0.42 * intensity).toFixed(3)})`);
-      g.addColorStop(0.6, `rgba(${rgb}, ${(0.16 * intensity).toFixed(3)})`);
-      g.addColorStop(1, `rgba(${rgb}, 0)`);
+    cleanserFoam.forEach(p => {
+      if (t < p.born) return;
+      const grow = easeOutCubic(smoothstep(p.born, p.born + 0.75, t));
+      if (grow <= 0.01) return;
+
+      const cx = rect.dx + (p.x + Math.sin(t * 2.0 + p.ph) * 0.003 * grow) * rect.dw;
+      const cy = rect.dy + (p.y + Math.cos(t * 1.8 + p.ph) * 0.003 * grow) * rect.dh;
+      const rad = p.r * rect.dw * (0.25 + 0.80 * grow);
+
+      const g = ctx.createRadialGradient(cx - rad * 0.2, cy - rad * 0.2, rad * 0.08, cx, cy, rad);
+      g.addColorStop(0, `rgba(255, 255, 255, ${(0.95 * grow).toFixed(3)})`);
+      g.addColorStop(0.65, `rgba(245, 251, 254, ${(0.78 * grow).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(232, 245, 250, 0)');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(cx, cy, rad, 0, Math.PI * 2);
@@ -281,264 +225,324 @@
   }
 
   /* =========================================================
-     CHOREOGRAPHY 1: CLEANSER (pump)
-     0-1.6s: Bare face -> 1.6-3.8s: Hands rise & eyes close ->
-     3.8-5.5s: Airy white foam blooms -> 5.5s-60s+: Seamless rhythmic
-     upward circular massage across cheeks, T-zone & jawline
+     STEP 1: CLEANSER ('pump')
+     0.0 - 1.2s : Hands enter from bottom toward cheeks
+     1.2 - 4.8s : Rubs cheeks -> creamy foam builds on cheeks & eyes close
+     4.8 - 6.8s : Shifts hands to forehead -> rubs & foam builds on forehead
+     6.8 - 8.4s : Shifts hands to nose & chin -> rubs & foam builds
+     8.4s - 60s : Continuous smooth loop: Cheeks -> Nose -> Forehead -> Chin -> Cheeks
      ========================================================= */
-  function renderCleanser(ctx, rect, t) {
-    const approach = smoothstep(1.4, 3.6, t);
-    const foamGrow = smoothstep(3.2, 5.4, t);
-    const eyesFade = smoothstep(2.2, 3.4, t);
-    drawEyesClosed(ctx, rect, Math.max(eyesFade, getNaturalBlink(t)));
+  function renderCleanser(ctx, rect, ch, t) {
+    // Eyes close smoothly during cheek cleansing and stay closed (no open-eye blink!)
+    const closedEyes = smoothstep(2.4, 3.5, t);
+    drawClosedEyes(ctx, rect, closedEyes);
+    drawFoamLayers(ctx, rect, t);
 
-    // Continuous rhythmic massage phase (smooth forever!)
-    const massagePhase = Math.max(0, t - 3.2);
-    // Slow macro-cycle (14s): cheeks (0..8s) -> gentle upper cheeks/forehead (8..11s) -> jawline/cheeks (11..14s)
-    const macro = (massagePhase % 14.0) / 14.0;
-    const focusY = macro < 0.58 ? 0.560
-      : macro < 0.78 ? lerp(0.560, 0.335, Math.sin(((macro - 0.58) / 0.20) * Math.PI))
-      : lerp(0.560, 0.655, Math.sin(((macro - 0.78) / 0.22) * Math.PI));
-    const focusSpread = macro < 0.58 ? 0.105
-      : macro < 0.78 ? lerp(0.105, 0.058, Math.sin(((macro - 0.58) / 0.20) * Math.PI))
-      : lerp(0.105, 0.072, Math.sin(((macro - 0.78) / 0.22) * Math.PI));
+    let lx = 0.22, ly = 1.16, rx = 0.78, ry = 1.16, rot = 0, handAlpha = 0;
 
-    // Smooth upward circular motion (omega = 2.6 rad/s ~ 1 full soothing circle every 2.4s)
-    const ang = massagePhase * 2.6;
-    const radiusX = 0.022 * smoothstep(3.0, 4.4, t);
-    const radiusY = 0.025 * smoothstep(3.0, 4.4, t);
+    if (t < 1.2) {
+      // Approaching face from bottom
+      const p = easeOutCubic(t / 1.2);
+      lx = lerp(0.22, 0.395, p);
+      ly = lerp(1.16, 0.565, p);
+      rx = lerp(0.78, 0.605, p);
+      ry = lerp(1.16, 0.565, p);
+      rot = lerp(0.10, -0.05, p);
+      handAlpha = smoothstep(0.0, 0.35, t);
+    } else if (t < 4.8) {
+      // Rubbing cheeks with circular motion as foam appears
+      const u = t - 1.2;
+      const rubX = Math.sin(u * 4.4) * 0.022;
+      const rubY = Math.cos(u * 4.4) * 0.018;
+      lx = 0.395 + rubX;
+      ly = 0.565 + rubY;
+      rx = 0.605 - rubX;
+      ry = 0.565 + rubY;
+      rot = -0.05 + rubX * 2.2;
+      handAlpha = 1;
+    } else if (t < 6.8) {
+      // Shift smoothly to forehead and rub to build forehead foam
+      const moveP = easeInOutSine(smoothstep(4.8, 5.4, t));
+      const u = Math.max(0, t - 5.4);
+      const rubX = Math.sin(u * 4.6) * 0.024;
+      const rubY = Math.cos(u * 4.6) * 0.012;
+      lx = lerp(0.395, 0.455, moveP) + rubX * moveP;
+      ly = lerp(0.565, 0.315, moveP) + rubY * moveP;
+      rx = lerp(0.605, 0.545, moveP) - rubX * moveP;
+      ry = lerp(0.565, 0.315, moveP) + rubY * moveP;
+      rot = -0.06 + rubX * 1.8;
+      handAlpha = 1;
+    } else if (t < 8.4) {
+      // Rub nose & chin area cleanly
+      const u = t - 6.8;
+      const sweep = Math.sin(u * 3.8);
+      lx = lerp(0.455, 0.455, 1) + sweep * 0.025;
+      ly = lerp(0.315, 0.555, easeInOutSine(smoothstep(6.8, 7.5, t))) + Math.abs(Math.cos(u * 3.8)) * 0.02;
+      rx = lerp(0.545, 0.545, 1) - sweep * 0.025;
+      ry = lerp(0.315, 0.555, easeInOutSine(smoothstep(6.8, 7.5, t))) + Math.abs(Math.cos(u * 3.8)) * 0.02;
+      rot = -0.05 + sweep * 0.08;
+      handAlpha = 1;
+    } else {
+      // Continuous cycle: Cheeks -> Nose -> Forehead -> Chin -> Cheeks (repeats until timer ends)
+      const loopDur = 8.0;
+      const p = ((t - 8.4) % loopDur) / loopDur;
+      let baseX = 0.095, baseY = 0.565;
 
-    // Left hand (viewer's left) circles counter-clockwise upward/outward; right mirrors clockwise
-    const lx = lerp(0.24, 0.50 - focusSpread, approach) + Math.cos(ang) * radiusX;
-    const ly = lerp(1.06, focusY, approach) + Math.sin(ang) * radiusY;
-    const rx = lerp(0.76, 0.50 + focusSpread, approach) - Math.cos(ang) * radiusX;
-    const ry = lerp(1.06, focusY, approach) + Math.sin(ang) * radiusY;
+      if (p < 0.25) {
+        // 1. Cheeks
+        const k = p / 0.25;
+        baseX = lerp(0.092, 0.112, Math.sin(k * Math.PI));
+        baseY = lerp(0.565, 0.545, Math.sin(k * Math.PI));
+      } else if (p < 0.50) {
+        // 2. Cheeks -> Nose
+        const k = easeInOutSine((p - 0.25) / 0.25);
+        baseX = lerp(0.100, 0.048, k);
+        baseY = lerp(0.555, 0.495, k);
+      } else if (p < 0.75) {
+        // 3. Nose -> Forehead
+        const k = easeInOutSine((p - 0.50) / 0.25);
+        baseX = lerp(0.048, 0.058, k);
+        baseY = lerp(0.495, 0.310, k);
+      } else {
+        // 4. Forehead -> Chin -> back to Cheeks
+        const k = easeInOutSine((p - 0.75) / 0.25);
+        const chinDip = Math.sin(k * Math.PI) * 0.13;
+        baseX = lerp(0.058, 0.100, k);
+        baseY = lerp(0.310, 0.555, k) + chinDip;
+      }
 
-    // Draw rich creamy white cleanser foam on skin (underneath hands)
-    if (foamGrow > 0.01) {
+      const rubA = Math.sin(t * 5.2) * 0.015;
+      const rubB = Math.cos(t * 5.2) * 0.013;
+      lx = 0.50 - baseX + rubA;
+      ly = baseY + rubB;
+      rx = 0.50 + baseX - rubA;
+      ry = baseY + rubB;
+      rot = -0.05 + rubA * 2.5;
+      handAlpha = 1;
+    }
+
+    drawForearmHand(ctx, rect, ch, lx, ly, { side: 'left', scale: 0.53, rot, alpha: handAlpha });
+    drawForearmHand(ctx, rect, ch, rx, ry, { side: 'right', scale: 0.53, rot, alpha: handAlpha });
+  }
+
+  /* =========================================================
+     STEP 2: SERUM ('dropper')
+     0.0 - 7.4s : One hand + forearm holding dropper enters, puts serum
+     on left cheek, right cheek, and forehead, then exits frame
+     7.4s - 60s : Both hands + forearms enter & gently PAT fingertips
+     across cheeks, nose, chin & forehead (not rubbing) until timer ends
+     ========================================================= */
+  function renderSerum(ctx, rect, ch, t) {
+    // Eyes stay open during dropper & gentle patting; no blink bleed
+    const patStart = 7.6;
+    const patActive = t >= patStart;
+
+    // Subtle luminous glow builds as serum is patted in
+    if (patActive) {
+      const gAmt = smoothstep(patStart, patStart + 8.0, t) * 0.35;
       ctx.save();
-      foamPuffs.forEach(p => {
-        const localGrow = smoothstep(p.delay * 0.9, p.delay * 0.9 + 1.0, foamGrow * 1.7);
-        if (localGrow <= 0.01) return;
-        const wobbleX = Math.sin(t * 2.1 + p.ph) * 0.004 * localGrow;
-        const wobbleY = Math.cos(t * 1.9 + p.ph) * 0.004 * localGrow;
-        const cx = rect.dx + (p.x + wobbleX) * rect.dw;
-        const cy = rect.dy + (p.y + wobbleY) * rect.dh;
-        const rad = p.r * rect.dw * (0.72 + 0.32 * localGrow);
-
-        const g = ctx.createRadialGradient(cx - rad * 0.22, cy - rad * 0.22, rad * 0.1, cx, cy, rad);
-        g.addColorStop(0, `rgba(255, 255, 255, ${(0.95 * localGrow).toFixed(3)})`);
-        g.addColorStop(0.68, `rgba(244, 250, 252, ${(0.80 * localGrow).toFixed(3)})`);
-        g.addColorStop(1, 'rgba(230, 244, 248, 0)');
-        ctx.fillStyle = g;
+      [
+        { x: 0.39, y: 0.55, r: 0.075 },
+        { x: 0.61, y: 0.55, r: 0.075 },
+        { x: 0.50, y: 0.31, r: 0.075 }
+      ].forEach(z => {
+        const cx = rect.dx + z.x * rect.dw;
+        const cy = rect.dy + z.y * rect.dh;
+        const rad = z.r * rect.dw;
+        const gr = ctx.createRadialGradient(cx, cy, rad * 0.05, cx, cy, rad);
+        gr.addColorStop(0, `rgba(255, 244, 210, ${gAmt.toFixed(3)})`);
+        gr.addColorStop(1, 'rgba(255, 244, 210, 0)');
+        ctx.fillStyle = gr;
         ctx.beginPath();
         ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Crisp airy micro-bubble rim highlight
-        ctx.strokeStyle = `rgba(215, 234, 242, ${(0.45 * localGrow).toFixed(3)})`;
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.arc(cx + rad * 0.28, cy - rad * 0.2, rad * 0.26, 0, Math.PI * 2);
-        ctx.stroke();
-      });
-
-      // Dynamic foam trail right under both fingertips
-      [
-        { x: lx, y: ly },
-        { x: rx, y: ry }
-      ].forEach(pt => {
-        const cx = rect.dx + pt.x * rect.dw;
-        const cy = rect.dy + pt.y * rect.dh;
-        const r = 0.036 * rect.dw * foamGrow;
-        const g = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
-        g.addColorStop(0, `rgba(255, 255, 255, ${(0.9 * foamGrow).toFixed(3)})`);
-        g.addColorStop(0.65, `rgba(246, 252, 255, ${(0.55 * foamGrow).toFixed(3)})`);
-        g.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.fill();
       });
       ctx.restore();
     }
 
-    // Draw both hands gliding smoothly in circular motion
-    const tilt = Math.sin(ang) * 0.075;
-    drawHand(ctx, rect, lx, ly, { side: 'left', scale: 0.39, rot: -0.06 + tilt, alpha: smoothstep(1.3, 2.0, t) });
-    drawHand(ctx, rect, rx, ry, { side: 'right', scale: 0.39, rot: -0.06 + tilt, alpha: smoothstep(1.3, 2.0, t) });
-  }
-
-  /* =========================================================
-     CHOREOGRAPHY 2: SERUM (dropper)
-     0-1.2s: Bare face -> 1.2-6.5s: Glass dropper glides in, releases
-     glistening golden droplets onto cheeks & forehead -> 6.5s-60s+:
-     Both hands glide in to gently press & pat serum into luminous glow
-     ========================================================= */
-  function renderSerum(ctx, rect, t) {
-    const glowStrength = smoothstep(6.0, 12.0, t);
-    const eyesAmt = Math.max(getNaturalBlink(t), smoothstep(7.2, 8.8, t) * 0.85);
-    drawEyesClosed(ctx, rect, eyesAmt);
-    drawDewyGlow(ctx, rect, glowStrength * 0.95, '255, 240, 200');
-
-    // Phase A (1.2s - 6.6s): Glass dropper hovering cleanly & dropping serum
-    if (t >= 1.0 && t <= 7.0) {
-      let dx = 0.15, dy = 0.45, drot = 0.0, dAlpha = 0, mirror = false;
-      if (t < 2.2) {
-        const p = easeOutCubic((t - 1.0) / 1.2);
-        dx = lerp(0.12, 0.398, p);
-        dy = lerp(0.36, 0.505, p);
-        drot = lerp(-0.18, 0.04, p);
-        dAlpha = smoothstep(1.0, 1.5, t);
-      } else if (t < 3.6) {
-        // Hold over left cheek releasing 2 drops with tiny squeeze pulse
-        const squeeze = Math.sin((t - 2.2) * Math.PI * 2.2) * 0.008;
-        dx = 0.395 - squeeze * 0.5;
-        dy = 0.505 + squeeze;
-        drot = 0.04 + squeeze * 3;
+    // Phase 1: Single hand holding dropper applies drops to cheeks & forehead, then exits
+    if (t < 7.8) {
+      let dx = 0.25, dy = 1.18, drot = 0.12, dAlpha = 0;
+      if (t < 1.1) {
+        const p = easeOutCubic(t / 1.1);
+        dx = lerp(0.25, 0.395, p);
+        dy = lerp(1.18, 0.495, p);
+        drot = lerp(0.18, 0.02, p);
+        dAlpha = smoothstep(0.0, 0.3, t);
+      } else if (t < 3.65) {
+        // Left cheek drops
+        const pulse = Math.sin((t - 1.1) * Math.PI * 1.6) * 0.008;
+        dx = 0.392;
+        dy = 0.495 + pulse;
+        drot = 0.02 + pulse * 3;
         dAlpha = 1;
-      } else if (t < 4.9) {
-        // Glide smoothly up to forehead
-        const p = easeInOutSine((t - 3.6) / 0.85);
-        dx = lerp(0.395, 0.505, p);
-        dy = lerp(0.505, 0.265, p);
-        drot = lerp(0.04, -0.06, p);
+      } else if (t < 5.75) {
+        // Glide to right cheek & drop
+        const p = easeInOutSine(smoothstep(3.65, 4.25, t));
+        const pulse = t >= 4.25 ? Math.sin((t - 4.25) * Math.PI * 1.8) * 0.008 : 0;
+        dx = lerp(0.392, 0.610, p);
+        dy = lerp(0.495, 0.495, p) + pulse;
+        drot = lerp(0.02, 0.05, p) + pulse * 3;
         dAlpha = 1;
-      } else if (t < 6.0) {
-        // Glide across to right cheek
-        const p = easeInOutSine((t - 4.9) / 0.75);
-        dx = lerp(0.505, 0.602, p);
-        dy = lerp(0.265, 0.505, p);
-        drot = lerp(-0.06, 0.08, p);
+      } else if (t < 6.85) {
+        // Glide to forehead & drop
+        const p = easeInOutSine(smoothstep(5.75, 6.25, t));
+        dx = lerp(0.610, 0.500, p);
+        dy = lerp(0.495, 0.255, p);
+        drot = lerp(0.05, -0.05, p);
         dAlpha = 1;
       } else {
-        // Exit smoothly to left
-        const p = easeInOutSine((t - 6.0) / 0.9);
-        dx = lerp(0.602, 0.08, p);
-        dy = lerp(0.505, 0.34, p);
-        drot = lerp(0.08, -0.25, p);
+        // Move dropper hand out of frame cleanly
+        const p = easeInOutSine((t - 6.85) / 0.95);
+        dx = lerp(0.500, 0.22, p);
+        dy = lerp(0.255, 1.18, p);
+        drot = lerp(-0.05, 0.20, p);
         dAlpha = 1 - p;
       }
-      drawDropper(ctx, rect, dx, dy, { scale: 0.34, rot: drot, alpha: dAlpha, mirror });
+      drawDropperArm(ctx, rect, dx, dy, { scale: 0.53, rot: drot, alpha: dAlpha, mirror: false });
     }
 
-    // Animate golden serum droplets falling & gently absorbing on skin
+    // Draw falling & gently settling golden serum drops
     ctx.save();
     serumDrops.forEach(d => {
       if (t < d.spawnT) return;
       const dt = t - d.spawnT;
-      const fallDur = 0.55;
-      const absorbFade = 1 - smoothstep(7.5, 13.5, t);
-      if (absorbFade <= 0.01) return;
+      const fallDur = 0.5;
+      const fadeOut = 1 - smoothstep(patStart + 1.0, patStart + 6.0, t);
+      if (fadeOut <= 0.01) return;
 
       if (dt < fallDur) {
         const p = dt / fallDur;
         const y = lerp(d.y0, d.y1, p * p);
         const cx = rect.dx + d.x * rect.dw;
         const cy = rect.dy + y * rect.dh;
-        const rx = 0.0075 * rect.dw;
-        const ry = 0.013 * rect.dw;
-
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - ry * 1.45);
-        ctx.bezierCurveTo(cx + rx * 1.2, cy - ry * 0.2, cx + rx, cy + ry, cx, cy + ry);
-        ctx.bezierCurveTo(cx - rx, cy + ry, cx - rx * 1.2, cy - ry * 0.2, cx, cy - ry * 1.45);
-        const g = ctx.createRadialGradient(cx - rx * 0.3, cy, 1, cx, cy, ry * 1.3);
-        g.addColorStop(0, 'rgba(255, 248, 214, 0.96)');
-        g.addColorStop(0.55, 'rgba(245, 208, 120, 0.90)');
-        g.addColorStop(1, 'rgba(217, 165, 65, 0.78)');
+        const r = 0.0085 * rect.dw;
+        const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 1, cx, cy, r * 1.4);
+        g.addColorStop(0, 'rgba(255, 250, 220, 0.96)');
+        g.addColorStop(0.6, 'rgba(242, 202, 112, 0.90)');
+        g.addColorStop(1, 'rgba(214, 158, 56, 0.75)');
         ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(180, 128, 44, 0.55)';
-        ctx.lineWidth = 0.9;
-        ctx.stroke();
       } else {
-        // Resting glistening serum bead slowly spreading as hands pat it in
-        const restT = dt - fallDur;
-        const spread = 1 + Math.min(2.2, restT * 0.22);
+        const settle = Math.min(2.2, 1 + (dt - fallDur) * 0.25);
         const cx = rect.dx + d.x * rect.dw;
-        const cy = rect.dy + (d.y1 + Math.min(0.018, restT * 0.006)) * rect.dh;
-        const rad = 0.011 * rect.dw * spread;
-        const g = ctx.createRadialGradient(cx - rad * 0.2, cy - rad * 0.2, 1, cx, cy, rad);
-        g.addColorStop(0, `rgba(255, 249, 224, ${(0.88 * absorbFade).toFixed(3)})`);
-        g.addColorStop(0.6, `rgba(245, 212, 130, ${(0.52 * absorbFade).toFixed(3)})`);
-        g.addColorStop(1, 'rgba(245, 212, 130, 0)');
+        const cy = rect.dy + d.y1 * rect.dh;
+        const r = 0.010 * rect.dw * settle;
+        const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, r);
+        g.addColorStop(0, `rgba(255, 248, 215, ${(0.85 * fadeOut).toFixed(3)})`);
+        g.addColorStop(1, 'rgba(242, 202, 112, 0)');
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.fill();
       }
     });
     ctx.restore();
 
-    // Phase B (6.2s+): Both hands glide in to gently press & pat serum into cheeks, forehead & neck
-    if (t >= 6.0) {
-      const enter = smoothstep(6.0, 7.6, t);
-      const pt = Math.max(0, t - 7.4);
-      // 12-second smooth zone cycle: cheeks -> forehead -> lower cheeks/neck
-      const cycle = (pt % 12.0) / 12.0;
-      let targetY = 0.565, spreadX = 0.105;
-      if (cycle > 0.48 && cycle < 0.72) {
-        const u = Math.sin(((cycle - 0.48) / 0.24) * Math.PI);
-        targetY = lerp(0.565, 0.315, u);
-        spreadX = lerp(0.105, 0.055, u);
-      } else if (cycle >= 0.72) {
-        const u = Math.sin(((cycle - 0.72) / 0.28) * Math.PI);
-        targetY = lerp(0.565, 0.800, u);
-        spreadX = lerp(0.105, 0.068, u);
+    // Phase 2: Both hands + forearms enter & gently PAT fingertips across cheeks, nose, chin & forehead
+    if (t >= 7.1) {
+      const enter = smoothstep(7.1, 8.2, t);
+      const pt = Math.max(0, t - 8.0);
+
+      // Cycle patting zones across cheeks -> forehead -> nose & chin (9.6s cycle)
+      const zonePhase = ((pt % 9.6) / 9.6);
+      let zoneX = 0.105, zoneY = 0.560;
+      if (zonePhase < 0.35) {
+        // Cheeks
+        zoneX = 0.105;
+        zoneY = 0.560;
+      } else if (zonePhase < 0.65) {
+        // Forehead
+        const k = easeInOutSine(Math.sin(((zonePhase - 0.35) / 0.30) * Math.PI));
+        zoneX = lerp(0.105, 0.055, k);
+        zoneY = lerp(0.560, 0.310, k);
+      } else {
+        // Nose & Chin area
+        const k = easeInOutSine(Math.sin(((zonePhase - 0.65) / 0.35) * Math.PI));
+        zoneX = lerp(0.105, 0.048, k);
+        zoneY = lerp(0.560, 0.665, k);
       }
 
-      // Gentle rhythmic patting bounce (inward press + soft lift)
-      const pat = Math.abs(Math.sin(pt * 3.1));
-      const patOffset = pat * 0.014;
-      const lx = lerp(0.22, 0.50 - spreadX, enter) - patOffset * 0.7;
-      const ly = lerp(1.08, targetY, enter) + patOffset;
-      const rx = lerp(0.78, 0.50 + spreadX, enter) + patOffset * 0.7;
-      const ry = lerp(1.08, targetY, enter) + patOffset;
+      // Crisp, gentle fingertip tap rhythm (quick downward tap + soft lift, distinct from rubbing)
+      const tapWave = Math.pow(Math.abs(Math.sin(pt * 4.2)), 2.2);
+      const tapLift = (1 - tapWave) * 0.016; // lifts slightly between taps, taps onto skin
+      const lx = lerp(0.20, 0.50 - zoneX, enter);
+      const ly = lerp(1.16, zoneY - tapLift, enter);
+      const rx = lerp(0.80, 0.50 + zoneX, enter);
+      const ry = lerp(1.16, zoneY - tapLift, enter);
+      const patRot = -0.05 - (1 - tapWave) * 0.05;
 
-      drawHand(ctx, rect, lx, ly, { side: 'left', scale: 0.38, rot: -0.05 - pat * 0.04, alpha: enter });
-      drawHand(ctx, rect, rx, ry, { side: 'right', scale: 0.38, rot: -0.05 - pat * 0.04, alpha: enter });
+      drawForearmHand(ctx, rect, ch, lx, ly, { side: 'left', scale: 0.52, rot: patRot, alpha: enter });
+      drawForearmHand(ctx, rect, ch, rx, ry, { side: 'right', scale: 0.52, rot: patRot, alpha: enter });
     }
   }
 
   /* =========================================================
-     CHOREOGRAPHY 3: MOISTURIZER (jar)
-     0-1.4s: Bare face -> 1.4-3.8s: Silky cream dabs appear & hands rise ->
-     3.8s-60s+: Slow luxurious upward lifting sweeps along jawline,
-     cheeks, forehead & neck, leaving soft porcelain hydration sheen
+     STEP 3 & 4: MOISTURIZER ('jar') & SUNSCREEN ('tube')
+     0.0 - 1.3s : Hand + forearm enters with product on fingertips
+     1.3 - 6.3s : Taps spots on forehead, cheeks, nose & chin;
+                  each spot appears naturally when tapped
+     6.3s - 60s : Both hands spread along Cheeks -> Nose -> Forehead ->
+                  Chin -> Cheeks (no foam!), spots fade as spread
      ========================================================= */
-  function renderMoisturizer(ctx, rect, t) {
-    const approach = smoothstep(1.6, 3.6, t);
-    const blendProgress = smoothstep(4.2, 12.5, t);
-    const eyesFade = smoothstep(2.6, 4.0, t) * 0.92;
-    drawEyesClosed(ctx, rect, Math.max(eyesFade, getNaturalBlink(t)));
+  function renderSpotThenSpread(ctx, rect, ch, t, isSpf) {
+    const spreadStart = 6.3;
+    const isSpreading = t >= spreadStart;
+    const spreadProgress = smoothstep(spreadStart, spreadStart + 8.0, t);
 
-    // Soft hydrated porcelain sheen grows as cream blends in
-    drawDewyGlow(ctx, rect, blendProgress * 0.9, '255, 255, 255');
+    // Eyes close softly once spreading begins; stay solid (no blink bleed)
+    const closedEyes = isSpreading ? smoothstep(spreadStart, spreadStart + 1.1, t) * 0.95 : 0;
+    drawClosedEyes(ctx, rect, closedEyes);
 
-    // Silky white moisturizing cream dabs that appear then smoothly blend sheer
+    // Subtle hydrated / UV-protected radiance as product spreads
+    if (spreadProgress > 0.01) {
+      const tint = isSpf ? '255, 249, 232' : '255, 255, 255';
+      ctx.save();
+      [
+        { x: 0.39, y: 0.55, r: 0.08 },
+        { x: 0.61, y: 0.55, r: 0.08 },
+        { x: 0.50, y: 0.30, r: 0.085 },
+        { x: 0.50, y: 0.82, r: 0.075 }
+      ].forEach(z => {
+        const cx = rect.dx + z.x * rect.dw;
+        const cy = rect.dy + z.y * rect.dh;
+        const rad = z.r * rect.dw;
+        const gr = ctx.createRadialGradient(cx, cy, rad * 0.05, cx, cy, rad);
+        gr.addColorStop(0, `rgba(${tint}, ${(0.34 * spreadProgress).toFixed(3)})`);
+        gr.addColorStop(1, `rgba(${tint}, 0)`);
+        ctx.fillStyle = gr;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    // Draw product spots on face & neck (appear at tapT, fade smoothly as spreadProgress increases)
     ctx.save();
-    creamMarks.forEach(m => {
-      if (t < m.born) return;
-      const appear = smoothstep(m.born, m.born + 0.65, t);
-      const melt = 1 - smoothstep(4.6, 13.0, t) * 0.82;
-      const alpha = appear * melt;
+    applySpots.forEach(s => {
+      if (t < s.tapT) return;
+      const popIn = easeOutCubic(smoothstep(s.tapT, s.tapT + 0.25, t));
+      const fadeOut = 1 - spreadProgress * 0.88;
+      const alpha = popIn * fadeOut;
       if (alpha <= 0.01) return;
 
-      const spread = 1 + smoothstep(4.4, 13.0, t) * 0.95;
-      const cx = rect.dx + m.x * rect.dw;
-      const cy = rect.dy + m.y * rect.dh;
-      const rx = m.rx * rect.dw * spread;
-      const ry = m.ry * rect.dh * spread;
+      const expand = 1 + spreadProgress * 1.4;
+      const cx = rect.dx + s.x * rect.dw;
+      const cy = rect.dy + s.y * rect.dh;
+      const rx = s.rx * rect.dw * expand;
+      const ry = s.ry * rect.dh * expand;
 
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.rotate(m.rot);
-      const g = ctx.createRadialGradient(0, 0, rx * 0.1, 0, 0, rx);
-      g.addColorStop(0, `rgba(255, 255, 255, ${(0.90 * alpha).toFixed(3)})`);
-      g.addColorStop(0.65, `rgba(252, 250, 248, ${(0.55 * alpha).toFixed(3)})`);
-      g.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = g;
+      ctx.rotate(s.rot);
+      const gr = ctx.createRadialGradient(0, 0, rx * 0.1, 0, 0, rx);
+      gr.addColorStop(0, `rgba(255, 255, 255, ${(0.92 * alpha).toFixed(3)})`);
+      gr.addColorStop(0.65, `rgba(250, 252, 255, ${(0.62 * alpha).toFixed(3)})`);
+      gr.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = gr;
       ctx.beginPath();
       ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -546,158 +550,83 @@
     });
     ctx.restore();
 
-    // Slow sweeping upward-and-outward lifting glides (seamless 12s continuous loop)
-    const gt = Math.max(0, t - 3.4);
-    const phase = (gt % 12.0) / 12.0; // 0..1 continuous loop
-    let targetX = 0.105, targetY = 0.56, rot = -0.05;
+    if (!isSpreading) {
+      // Tapping phase (0..6.3s): Right hand + forearm taps each spot cleanly
+      let hx = 0.78, hy = 1.16, hRot = 0.08, hAlpha = 0;
+      if (t < 1.2) {
+        const p = easeOutCubic(t / 1.2);
+        const first = applySpots[0];
+        hx = lerp(0.78, first.x, p);
+        hy = lerp(1.16, first.y, p);
+        hRot = lerp(0.12, -0.05, p);
+        hAlpha = smoothstep(0.0, 0.3, t);
+      } else {
+        // Interpolate smoothly across tapped spots
+        const segDur = (spreadStart - 1.2) / applySpots.length;
+        const idx = Math.min(applySpots.length - 1, Math.floor((t - 1.2) / segDur));
+        const nextIdx = Math.min(applySpots.length - 1, idx + 1);
+        const localT = ((t - 1.2) % segDur) / segDur;
+        const movePart = easeInOutSine(smoothstep(0.0, 0.55, localT));
+        const tapPart = Math.sin(smoothstep(0.50, 0.90, localT) * Math.PI);
 
-    if (phase < 0.45) {
-      // Sweeping upward along jawline -> cheeks -> temples
-      const u = phase / 0.45;
-      const s = easeInOutSine(u < 0.72 ? u / 0.72 : 1 - (u - 0.72) / 0.28);
-      targetX = lerp(0.075, 0.145, s);
-      targetY = lerp(0.645, 0.495, s);
-      rot = lerp(-0.12, 0.06, s);
-    } else if (phase < 0.72) {
-      // Forehead outward smoothing sweep
-      const u = (phase - 0.45) / 0.27;
-      const s = Math.sin(u * Math.PI);
-      targetX = lerp(0.050, 0.135, u);
-      targetY = lerp(0.560, 0.305, s);
-      rot = lerp(-0.18, 0.08, u);
+        const a = applySpots[idx];
+        const b = applySpots[nextIdx];
+        hx = lerp(a.x, b.x, movePart);
+        hy = lerp(a.y, b.y, movePart) + tapPart * 0.008;
+        hRot = -0.06 + tapPart * 0.04;
+        hAlpha = 1;
+      }
+
+      drawForearmHand(ctx, rect, ch, hx, hy, { side: 'right', scale: 0.53, rot: hRot, alpha: hAlpha });
     } else {
-      // Gentle upward neck barrier glide
-      const u = (phase - 0.72) / 0.28;
-      const s = Math.sin(u * Math.PI);
-      targetX = lerp(0.075, 0.065, s);
-      targetY = lerp(0.620, 0.835, s);
-      rot = lerp(-0.08, -0.18, s);
-    }
+      // Spreading phase (6.3s..60s+): Both hands + forearms glide along Cheeks -> Nose -> Forehead -> Chin -> Cheeks
+      const enter = smoothstep(spreadStart, spreadStart + 1.1, t);
+      const loopDur = 8.0;
+      const p = ((t - spreadStart) % loopDur) / loopDur;
+      let baseX = 0.10, baseY = 0.56;
 
-    const lx = lerp(0.22, 0.50 - targetX, approach);
-    const ly = lerp(1.08, targetY, approach);
-    const rx = lerp(0.78, 0.50 + targetX, approach);
-    const ry = lerp(1.08, targetY, approach);
-
-    drawHand(ctx, rect, lx, ly, { side: 'left', scale: 0.40, rot, alpha: smoothstep(1.5, 2.2, t) });
-    drawHand(ctx, rect, rx, ry, { side: 'right', scale: 0.40, rot, alpha: smoothstep(1.5, 2.2, t) });
-  }
-
-  /* =========================================================
-     CHOREOGRAPHY 4: SUNSCREEN (tube)
-     0-1.1s: Bare face -> 1.1-4.6s: Two-finger SPF hand rises cleanly
-     to show exact dose & dots appear across face + neck ->
-     4.6s-60s+: Smooth even blending sweeps across cheeks, forehead & neck
-     ========================================================= */
-  function renderSunscreen(ctx, rect, t) {
-    const eyesBlink = getNaturalBlink(t);
-    drawEyesClosed(ctx, rect, eyesBlink);
-
-    // Subtle warm sunlit protective sheen once blended
-    const shieldGlow = smoothstep(6.0, 14.0, t);
-    drawDewyGlow(ctx, rect, shieldGlow * 0.75, '255, 248, 232');
-
-    // Neat white SPF dots appear across forehead, nose, cheeks & neck, then blend smoothly
-    ctx.save();
-    spfDots.forEach(d => {
-      if (t < d.born) return;
-      const appear = smoothstep(d.born, d.born + 0.35, t);
-      const blendOut = 1 - smoothstep(5.4, 14.0, t) * 0.88;
-      const alpha = appear * blendOut;
-      if (alpha <= 0.01) return;
-
-      const spread = 1 + smoothstep(5.2, 14.0, t) * 2.4;
-      const cx = rect.dx + d.x * rect.dw;
-      const cy = rect.dy + d.y * rect.dh;
-      const rad = d.r * rect.dw * spread;
-
-      const g = ctx.createRadialGradient(cx, cy, rad * 0.1, cx, cy, rad);
-      g.addColorStop(0, `rgba(255, 255, 255, ${(0.95 * alpha).toFixed(3)})`);
-      g.addColorStop(0.65, `rgba(255, 253, 248, ${(0.62 * alpha).toFixed(3)})`);
-      g.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.restore();
-
-    // Phase A (1.0s - 4.9s): Dermatologist two-finger SPF hand presentation
-    if (t >= 0.9 && t <= 5.0) {
-      let sy = 1.15, sx = 0.29, srot = 0.12, salpha = 1;
-      if (t < 2.2) {
-        const p = easeOutCubic((t - 0.9) / 1.3);
-        sy = lerp(1.18, 0.74, p);
-        srot = lerp(0.22, 0.14, p);
-        salpha = smoothstep(0.9, 1.4, t);
-      } else if (t < 3.8) {
-        // Gentle floating hold so user clearly sees the two-finger strips
-        const bob = Math.sin((t - 2.2) * 3.0) * 0.012;
-        sy = 0.74 + bob;
-        srot = 0.14 + bob * 1.4;
+      if (p < 0.25) {
+        const k = p / 0.25;
+        baseX = lerp(0.095, 0.112, Math.sin(k * Math.PI));
+        baseY = lerp(0.560, 0.540, Math.sin(k * Math.PI));
+      } else if (p < 0.50) {
+        const k = easeInOutSine((p - 0.25) / 0.25);
+        baseX = lerp(0.102, 0.048, k);
+        baseY = lerp(0.550, 0.495, k);
+      } else if (p < 0.75) {
+        const k = easeInOutSine((p - 0.50) / 0.25);
+        baseX = lerp(0.048, 0.058, k);
+        baseY = lerp(0.495, 0.305, k);
       } else {
-        const p = easeInOutSine((t - 3.8) / 1.1);
-        sy = lerp(0.74, 1.22, p);
-        srot = lerp(0.14, 0.26, p);
-        salpha = 1 - p;
-      }
-      drawSpfHand(ctx, rect, sx, sy, { scale: 0.47, rot: srot, alpha: salpha });
-    }
-
-    // Phase B (4.6s+): Both clean hands sweep smoothly to coat cheeks, forehead, jawline & neck
-    if (t >= 4.5) {
-      const enter = smoothstep(4.5, 6.0, t);
-      const bt = Math.max(0, t - 5.6);
-      const cycle = (bt % 12.0) / 12.0;
-
-      let sx = 0.105, sy = 0.56, rot = -0.05;
-      if (cycle < 0.36) {
-        // Broad even sweeps across cheeks & nose bridge
-        const u = cycle / 0.36;
-        const w = Math.sin(u * Math.PI * 2);
-        sx = 0.098 + w * 0.032;
-        sy = 0.555 + Math.cos(u * Math.PI * 2) * 0.024;
-        rot = -0.04 + w * 0.08;
-      } else if (cycle < 0.68) {
-        // Forehead horizontal blend
-        const u = (cycle - 0.36) / 0.32;
-        const arc = Math.sin(u * Math.PI);
-        sx = lerp(0.055, 0.140, u);
-        sy = lerp(0.555, 0.295, arc);
-        rot = lerp(-0.15, 0.06, u);
-      } else {
-        // Full jawline & neck UV shield sweep
-        const u = (cycle - 0.68) / 0.32;
-        const arc = Math.sin(u * Math.PI);
-        sx = lerp(0.095, 0.062, arc);
-        sy = lerp(0.580, 0.835, arc);
-        rot = lerp(-0.06, -0.16, arc);
+        const k = easeInOutSine((p - 0.75) / 0.25);
+        const chinDip = Math.sin(k * Math.PI) * 0.13;
+        baseX = lerp(0.058, 0.102, k);
+        baseY = lerp(0.305, 0.550, k) + chinDip;
       }
 
-      const lx = lerp(0.20, 0.50 - sx, enter);
-      const ly = lerp(1.08, sy, enter);
-      const rx = lerp(0.80, 0.50 + sx, enter);
-      const ry = lerp(1.08, sy, enter);
+      const rubA = Math.sin(t * 4.6) * 0.016;
+      const rubB = Math.cos(t * 4.6) * 0.012;
+      const lx = lerp(0.22, 0.50 - baseX + rubA, enter);
+      const ly = lerp(1.16, baseY + rubB, enter);
+      const rx = lerp(0.78, 0.50 + baseX - rubA, enter);
+      const ry = lerp(1.16, baseY + rubB, enter);
+      const rot = -0.05 + rubA * 2.2;
 
-      drawHand(ctx, rect, lx, ly, { side: 'left', scale: 0.39, rot, alpha: enter });
-      drawHand(ctx, rect, rx, ry, { side: 'right', scale: 0.39, rot, alpha: enter });
+      drawForearmHand(ctx, rect, ch, lx, ly, { side: 'left', scale: 0.53, rot, alpha: 1 });
+      drawForearmHand(ctx, rect, ch, rx, ry, { side: 'right', scale: 0.53, rot, alpha: 1 });
     }
   }
 
   /* =========================================================
-     MAIN 60 FPS RENDER LOOP
+     MAIN RENDERER (STILL OPEN-EYES PORTRAIT UNTIL SLIDE-TO-APPLY)
      ========================================================= */
   function drawFrame(now) {
     const canvas = document.getElementById('ritualAnimCanvas');
     if (!canvas) { rafId = null; return; }
 
-    if (!startTime) startTime = now;
-    const t = (now - startTime) / 1000;
-    lastTime = now;
-
     const stage = canvas.parentElement;
     const cw = stage ? stage.clientWidth : 340;
-    const ch = stage ? stage.clientHeight : 300;
+    const ch = stage ? stage.clientHeight : 308;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const targetW = Math.max(1, Math.round(cw * dpr));
     const targetH = Math.max(1, Math.round(ch * dpr));
@@ -710,32 +639,30 @@
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // Clean pastel mint-white backdrop matching portrait edges
     ctx.fillStyle = '#EFF9F6';
     ctx.fillRect(0, 0, cw, ch);
 
-    const baseRect = getPortraitRect(cw, ch);
+    const rect = getPortraitRect(cw, ch);
 
-    // Subtle living breathing zoom & micro-float (~0.7% organic motion)
-    const breath = 1 + Math.sin(t * 1.15) * 0.007;
-    const swayY = Math.sin(t * 1.15 - 0.4) * 1.6;
-    const rect = {
-      dx: cw * 0.5 + (baseRect.dx - cw * 0.5) * breath,
-      dy: ch * 0.5 + (baseRect.dy - ch * 0.5) * breath + swayY,
-      dw: baseRect.dw * breath,
-      dh: baseRect.dh * breath
-    };
-
-    // 1. Draw bare-face high-detail portrait base
+    // Always draw the crisp, still bare-face portrait first
     if (sprites.face && sprites.face.complete && sprites.face.naturalWidth) {
       ctx.drawImage(sprites.face, rect.dx, rect.dy, rect.dw, rect.dh);
     }
 
-    // 2. Render active product-specific choreography (eyes, product layers, animated hands/tools)
-    if (activeMode === 'pump') renderCleanser(ctx, rect, t);
-    else if (activeMode === 'dropper') renderSerum(ctx, rect, t);
-    else if (activeMode === 'jar') renderMoisturizer(ctx, rect, t);
-    else renderSunscreen(ctx, rect, t);
+    // Do NOT animate anything until the user slides to apply!
+    if (!isApplying) {
+      ctx.restore();
+      rafId = requestAnimationFrame(drawFrame);
+      return;
+    }
+
+    if (!startTime) startTime = now;
+    const t = Math.max(0, (now - startTime) / 1000);
+
+    if (activeMode === 'pump') renderCleanser(ctx, rect, ch, t);
+    else if (activeMode === 'dropper') renderSerum(ctx, rect, ch, t);
+    else if (activeMode === 'jar') renderSpotThenSpread(ctx, rect, ch, t, false);
+    else renderSpotThenSpread(ctx, rect, ch, t, true);
 
     ctx.restore();
     rafId = requestAnimationFrame(drawFrame);
@@ -746,15 +673,21 @@
       this.stop();
       activeMode = shape || 'pump';
       startTime = 0;
-      lastTime = 0;
       isApplying = false;
-      resetPools();
+      initPools(activeMode);
       rafId = requestAnimationFrame(drawFrame);
     },
     setApplying(flag) {
-      isApplying = Boolean(flag);
+      const next = Boolean(flag);
+      if (next && !isApplying) {
+        startTime = performance.now();
+        initPools(activeMode);
+      }
+      isApplying = next;
     },
     stop() {
+      isApplying = false;
+      startTime = 0;
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = null;
