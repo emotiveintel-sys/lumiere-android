@@ -33,11 +33,126 @@
       </div>
       <div class="home-streak-chip" id="homeStreakChip" onclick="openJourneyScreen()">
         <span class="streak-dot-glow"></span>
-        <span id="homeStreakChipText">0d streak</span>
+        <span id="homeStreakChipText">Day 1</span>
       </div>
     </div>
 
-    <!-- 1. Soft-Tinted Weekly Progress Card with Arrow to Journey -->
+    <!-- 1. STAND-OUT TOP DUAL-SYSTEM DECK (SOLAR DAY SYSTEM <-> LUNAR NIGHT SYSTEM) -->
+    <div class="dual-sys-wrap">
+      <div class="dual-sys-deck" id="dualSysDeck">
+        <!-- SYSTEM A: DAY SYSTEM (SOLAR PROTECTION) -->
+        <div class="sys-card sys-day" id="sysCardAM" onclick="focusSystemCard('AM')">
+          <img id="heroDayImgAM" class="sys-bg-img" alt="Day System" />
+          <div class="sys-scrim day-scrim"></div>
+          <div class="sys-card-inner">
+            <div class="sys-top-bar">
+              <div class="sys-identity-pill day">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <span>DAY SYSTEM</span>
+              </div>
+              <div class="sys-streak-badge day" id="daySysStreakBadge">0d AM Streak</div>
+            </div>
+
+            <div class="sys-mid-block">
+              <div class="sys-kicker" id="daySysKicker">SOLAR SHIELD • MORNING</div>
+              <div class="sys-title editorial-display" id="daySysTitle">Day 1</div>
+              <div class="sys-subtitle" id="daySysSub">UV defense &amp; daytime hydration ready</div>
+            </div>
+
+            <!-- Day-Specific Attributes Telemetry -->
+            <div class="sys-attr-row">
+              <div class="sys-attr-pill">
+                <span class="sys-attr-lbl">UV Shield</span>
+                <span class="sys-attr-val" id="dayAttrUV">SPF 50+</span>
+              </div>
+              <div class="sys-attr-pill">
+                <span class="sys-attr-lbl">Window</span>
+                <span class="sys-attr-val">06:00–12:00</span>
+              </div>
+              <div class="sys-attr-pill">
+                <span class="sys-attr-lbl">AM Stack</span>
+                <span class="sys-attr-val" id="dayAttrStack">4 Steps</span>
+              </div>
+            </div>
+
+            <div class="liquid-slider hero-theme sys-slider-am" id="heroLiquidTrackAM">
+              <canvas class="liquid-canvas" id="heroLiquidCanvasAM"></canvas>
+              <div class="liquid-slider-label" id="heroLiquidLabelAM">
+                <span id="heroLiquidLabelTextAM">Slide to launch Day</span>
+                <span class="liquid-slider-chevrons">››</span>
+              </div>
+              <div class="liquid-thumb" id="heroLiquidThumbAM">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SYSTEM B: NIGHT SYSTEM (LUNAR REPAIR) -->
+        <div class="sys-card sys-night" id="sysCardPM" onclick="focusSystemCard('PM')">
+          <img id="heroDayImgPM" class="sys-bg-img night-filter" alt="Night System" />
+          <div class="sys-scrim night-scrim"></div>
+          <div class="sys-lunar-glow"></div>
+          <div class="sys-card-inner">
+            <div class="sys-top-bar">
+              <div class="sys-identity-pill night">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                <span>NIGHT SYSTEM</span>
+              </div>
+              <div class="sys-streak-badge night" id="nightSysStreakBadge">0d PM Streak</div>
+            </div>
+
+            <div class="sys-mid-block">
+              <div class="sys-kicker night" id="nightSysKicker">LUNAR REPAIR • EVENING</div>
+              <div class="sys-title editorial-display" id="nightSysTitle">Night 1</div>
+              <div class="sys-subtitle" id="nightSysSub">Deep barrier recovery &amp; overnight renewal</div>
+            </div>
+
+            <!-- Night-Specific Attributes Telemetry -->
+            <div class="sys-attr-row night">
+              <div class="sys-attr-pill">
+                <span class="sys-attr-lbl">Barrier Lock</span>
+                <span class="sys-attr-val" id="nightAttrRepair">Pending</span>
+              </div>
+              <div class="sys-attr-pill">
+                <span class="sys-attr-lbl">Window</span>
+                <span class="sys-attr-val">19:00–23:30</span>
+              </div>
+              <div class="sys-attr-pill">
+                <span class="sys-attr-lbl">PM Stack</span>
+                <span class="sys-attr-val" id="nightAttrStack">3 Steps</span>
+              </div>
+            </div>
+
+            <div class="liquid-slider hero-theme sys-slider-pm" id="heroLiquidTrackPM">
+              <canvas class="liquid-canvas" id="heroLiquidCanvasPM"></canvas>
+              <div class="liquid-slider-label" id="heroLiquidLabelPM">
+                <span id="heroLiquidLabelTextPM">Slide to launch Night</span>
+                <span class="liquid-slider-chevrons">››</span>
+              </div>
+              <div class="liquid-thumb" id="heroLiquidThumbPM">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ambient Orbital System Indicator (Swipe Cue + Live Completion Status) -->
+      <div class="dual-sys-orbit" id="dualSysOrbit">
+        <div class="orbit-item active" id="orbitAM" onclick="focusSystemCard('AM')">
+          <span class="orbit-dot am" id="orbitDotAM"></span>
+          <span>Day System</span>
+        </div>
+        <div class="orbit-divider"></div>
+        <div class="orbit-item" id="orbitPM" onclick="focusSystemCard('PM')">
+          <span class="orbit-dot pm" id="orbitDotPM"></span>
+          <span>Night System</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Soft-Tinted Weekly Progress Card with Dual AM/PM Arc Rings -->
     <div class="week-card">
       <div class="week-header" onclick="openJourneyScreen()">
         <div>
@@ -52,41 +167,6 @@
         <div class="week-badge" id="homeWeekDoneBadge">0 / 7 Days</div>
       </div>
       <div class="week-days-row" id="weekDaysRow"></div>
-    </div>
-
-    <!-- 2. Large Hero Ritual Card (Dual-Phase Day / Night) -->
-    <div class="hero-card" id="heroCard">
-      <img id="heroDayImg" class="hero-img" alt="Daily Skincare" />
-      <div class="hero-scrim"></div>
-      <div class="hero-content">
-        <div class="hero-top-row">
-          <div class="hero-top-pill" id="heroTopPill">Daily Ritual</div>
-          <div class="phase-switcher-pill" role="tablist" aria-label="Routine Phase">
-            <button class="phase-pill-btn active" id="phaseBtnAM" onclick="setActivePhase('AM', true)">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-              <span>Day</span>
-            </button>
-            <button class="phase-pill-btn" id="phaseBtnPM" onclick="setActivePhase('PM', true)">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-              <span>Night</span>
-            </button>
-          </div>
-        </div>
-        <div>
-          <div class="hero-day-title" id="heroDayTitle">Day 1</div>
-          <div class="hero-day-sub" id="heroDaySub">4 vessels ready • Morning Protection</div>
-          <div class="liquid-slider hero-theme" id="heroLiquidTrack">
-            <canvas class="liquid-canvas" id="heroLiquidCanvas"></canvas>
-            <div class="liquid-slider-label" id="heroLiquidLabel">
-              <span id="heroLiquidLabelText">Slide to start Day</span>
-              <span class="liquid-slider-chevrons">››</span>
-            </div>
-            <div class="liquid-thumb" id="heroLiquidThumb">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- 3. Faint Blue Water Tracker Card -->
@@ -113,6 +193,11 @@
       </div>
       <button class="pill-btn" onclick="openCraftSheet()">+ Add</button>
     </div>
+    <div class="shelf-sys-filter" id="shelfSysFilter">
+      <button class="shelf-flt-pill active" id="shelfFltAll" onclick="setShelfFilter('all')">All Vessels</button>
+      <button class="shelf-flt-pill" id="shelfFltAM" onclick="setShelfFilter('AM')">☀ Day System</button>
+      <button class="shelf-flt-pill" id="shelfFltPM" onclick="setShelfFilter('PM')">☾ Night System</button>
+    </div>
     <div class="shelf-grid" id="shelfGrid"></div>
     <div class="section-kicker">Crystal Vault</div>
     <div class="shelf-grid" id="vaultGrid"></div>
@@ -136,6 +221,16 @@
         <div><div class="stat-val" id="statFullDays">0</div><div class="stat-lbl">Full Days</div></div>
         <div><div class="stat-val" id="statConsistency">0%</div><div class="stat-lbl">Consistency</div></div>
         <div><div class="stat-val" id="statStreak">0d</div><div class="stat-lbl">Streak</div></div>
+      </div>
+      <div class="sys-stats-split">
+        <div class="sys-stat-box am">
+          <div class="sys-stat-k">☀ Day System</div>
+          <div class="sys-stat-v" id="statAMSummary">0d streak • 0%</div>
+        </div>
+        <div class="sys-stat-box pm">
+          <div class="sys-stat-k">☾ Night System</div>
+          <div class="sys-stat-v" id="statPMSummary">0d streak • 0%</div>
+        </div>
       </div>
     </div>
     <div class="card">
@@ -528,12 +623,17 @@
           <div class="c-stat-pill green" id="completeStepsPill">4 of 4 Applied</div>
           <div class="c-stat-pill" id="completeStreakPill">1 Day Streak</div>
         </div>
+        <div class="complete-daily-arc" id="completeDailyArc">
+          <div class="arc-node" id="arcNodeAM"><span>☀</span> Morning</div>
+          <div class="arc-connector"><div class="arc-connector-fill" id="arcConnectorFill"></div></div>
+          <div class="arc-node" id="arcNodePM"><span>☾</span> Night</div>
+        </div>
       </div>
 
       <!-- Redesigned 3-Card Skin Feel Feedback -->
       <div class="feedback-card">
         <div class="c-section-label">Skin Check-In</div>
-        <div class="feedback-q">How does your skin feel?</div>
+        <div class="feedback-q" id="feedbackQuestion">How does your skin feel?</div>
         <div class="emoji-row">
           <button class="emoji-btn" id="moodBtn0" onclick="selectMood(0)">
             <div class="emoji-circle mood-dry">
@@ -543,7 +643,7 @@
                 <path d="M12 24.5C13.8 21.5 22.2 21.5 24 24.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
               </svg>
             </div>
-            <span class="emoji-lbl">Tight / Dry</span>
+            <span class="emoji-lbl" id="moodLbl0">Tight / Dry</span>
           </button>
 
           <button class="emoji-btn selected" id="moodBtn1" onclick="selectMood(1)">
@@ -554,7 +654,7 @@
                 <path d="M11.5 21.5C13.6 25.2 22.4 25.2 24.5 21.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
               </svg>
             </div>
-            <span class="emoji-lbl">Calm</span>
+            <span class="emoji-lbl" id="moodLbl1">Calm</span>
           </button>
 
           <button class="emoji-btn" id="moodBtn2" onclick="selectMood(2)">
@@ -566,7 +666,7 @@
                 <path d="M29.5 8.5L30.4 10.6L32.5 11.5L30.4 12.4L29.5 14.5L28.6 12.4L26.5 11.5L28.6 10.6L29.5 8.5Z" fill="currentColor"/>
               </svg>
             </div>
-            <span class="emoji-lbl">Dewy Glow</span>
+            <span class="emoji-lbl" id="moodLbl2">Dewy Glow</span>
           </button>
         </div>
       </div>
