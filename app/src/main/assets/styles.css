@@ -1982,11 +1982,13 @@
 
   /* ---- V13 Completion Screen: Fixed Bottom Finish + Clean Hierarchy ---- */
   .complete-screen {
-    display: flex !important;
     flex-direction: column !important;
     overflow: hidden !important;
     padding: 0 !important;
     background: #F6FAF9 !important;
+  }
+  .complete-screen.open {
+    display: flex !important;
   }
   .complete-scroll-area {
     flex: 1 1 auto;
