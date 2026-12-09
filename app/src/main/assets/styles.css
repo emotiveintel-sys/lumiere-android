@@ -1896,13 +1896,38 @@
   }
 
   /* =========================================================
-     V10: 3D SKINCARE VIDEO ENGINE (STILL START + CROSSFADE / HOLD)
+     V8: CODED 60 FPS SKINCARE ANIMATION CANVAS (ZERO VIDEO)
      ========================================================= */
   .ritual-visual-stage {
     margin: 0 16px;
     height: 308px !important;
     border-radius: 28px !important;
-    background: #F4FAF8 !important;
+    background: #EFF9F6 !important;
+    border: 1px solid rgba(42, 168, 155, 0.14) !important;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 26px rgba(15, 23, 42, 0.06);
+  }
+  .ritual-anim-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* =========================================================
+     V11: FULL-FACE 3D VIDEO STAGE (ZERO TOP CROP + SEAMLESS MINT BACKDROP)
+     ========================================================= */
+  .ritual-visual-stage {
+    margin: 0 16px;
+    height: clamp(304px, 39vh, 360px) !important;
+    border-radius: 28px !important;
+    background: linear-gradient(180deg, #E9F4F0 0%, #F1F8F5 100%) !important;
     border: 1px solid rgba(42, 168, 155, 0.14) !important;
     position: relative;
     overflow: hidden;
@@ -1916,8 +1941,9 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    object-position: center 36%;
+    object-fit: contain !important;
+    object-position: center bottom !important;
+    animation: none !important;
     z-index: 1;
   }
   .ritual-art-video {
@@ -1925,12 +1951,10 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    object-position: center 36%;
-    opacity: 0;
-    transition: opacity 0.42s linear;
-    z-index: 1;
+    object-fit: contain !important;
+    object-position: center bottom !important;
     pointer-events: none;
+    transition: opacity 0.38s linear;
     will-change: opacity;
   }
   .ritual-art-video.under {
