@@ -1921,21 +1921,23 @@
   }
 
   /* =========================================================
-     V13: TALLER FULL-FACE 3D VIDEO STAGE (FILLS VERTICAL SPACE, FIRST-FRAME PREVIEW)
+     V13: TALLER 4:3 VIDEO STAGE + REDESIGNED COMPLETION SCREEN
      ========================================================= */
   .ritual-visual-stage {
     width: calc(100% - 32px);
     margin: 0 auto;
-    height: clamp(296px, 38vh, 352px) !important;
+    aspect-ratio: 4 / 3;
+    max-height: 332px;
+    height: auto !important;
     border-radius: 26px !important;
-    background: linear-gradient(180deg, #E8F3EF 0%, #EFF7F4 100%) !important;
+    background: #E6F3F0 !important;
     border: 1px solid rgba(42, 168, 155, 0.14) !important;
     position: relative;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 8px 26px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
   }
   .ritual-art-img {
     position: absolute;
@@ -1943,11 +1945,14 @@
     width: 100%;
     height: 100%;
     object-fit: cover !important;
-    object-position: center 20% !important;
+    object-position: center center !important;
     animation: none !important;
-    opacity: 0;
-    pointer-events: none;
+    opacity: 1;
+    transition: opacity 0.22s ease;
     z-index: 1;
+  }
+  .ritual-art-img.hidden-poster {
+    opacity: 0;
   }
   .ritual-art-video {
     position: absolute;
@@ -1955,9 +1960,9 @@
     width: 100%;
     height: 100%;
     object-fit: cover !important;
-    object-position: center 22% !important;
+    object-position: center center !important;
     pointer-events: none;
-    transition: opacity 0.32s linear;
+    transition: opacity 0.36s linear;
     will-change: opacity;
   }
   .ritual-art-video.under {
@@ -1973,4 +1978,367 @@
     z-index: 1;
     opacity: 0;
     transition: none;
+  }
+
+  /* ---- V13 Completion Screen: Fixed Bottom Finish + Clean Hierarchy ---- */
+  .complete-screen {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    background: #F6FAF9 !important;
+  }
+  .complete-scroll-area {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 104px;
+  }
+  .complete-banner {
+    padding: calc(var(--safe-top, 18px) + 18px) 20px 30px !important;
+    background: linear-gradient(160deg, #1E4D49 0%, #2C7A72 58%, #4EA49A 100%) !important;
+  }
+  .complete-congrats {
+    font-size: 26px !important;
+    letter-spacing: -0.4px;
+    margin-bottom: 14px !important;
+  }
+  .complete-portrait-ring {
+    width: 96px !important;
+    height: 96px !important;
+    border: 3px solid rgba(255, 255, 255, 0.85) !important;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18) !important;
+  }
+  .complete-body {
+    background: #F6FAF9 !important;
+    border-radius: 26px 26px 0 0 !important;
+    margin-top: -20px !important;
+    padding: 22px 16px 20px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+    min-height: auto !important;
+  }
+  .complete-header-block {
+    text-align: center;
+    padding-bottom: 4px;
+  }
+  .complete-headline {
+    font-size: 22px !important;
+    font-weight: 800 !important;
+    color: #0F172A !important;
+    margin-bottom: 2px !important;
+  }
+  .complete-day-accent {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    color: #0F766E !important;
+    margin-bottom: 12px !important;
+  }
+  .complete-pills-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 0 !important;
+  }
+  .c-stat-pill {
+    padding: 6px 13px !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    background: #FFFFFF !important;
+    color: #475569 !important;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+  }
+  .c-stat-pill.green {
+    background: #E2F7F0 !important;
+    color: #0F766E !important;
+    border-color: rgba(15, 118, 110, 0.14);
+  }
+
+  .c-section-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #64748B;
+  }
+
+  /* Redesigned Emoji Feedback Card */
+  .feedback-card {
+    background: #FFFFFF !important;
+    border-radius: 22px !important;
+    padding: 16px !important;
+    border: 1px solid rgba(15, 23, 42, 0.05) !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03) !important;
+    text-align: left !important;
+  }
+  .feedback-q {
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    color: #0F172A !important;
+    margin: 4px 0 14px !important;
+  }
+  .emoji-row {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 10px !important;
+  }
+  .emoji-btn {
+    background: #F8FAFC !important;
+    border: 1.5px solid transparent !important;
+    border-radius: 18px !important;
+    padding: 12px 6px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 8px !important;
+    transition: all 0.2s ease !important;
+  }
+  .emoji-btn .emoji-circle {
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 16px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .emoji-circle.mood-dry { background: #F1F5F9; color: #64748B; }
+  .emoji-circle.mood-calm { background: #E6F7F4; color: #0F766E; }
+  .emoji-circle.mood-glow { background: #FEF6E4; color: #D97706; }
+
+  .emoji-btn .emoji-lbl {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    color: #475569 !important;
+  }
+  .emoji-btn.selected {
+    background: #F0FBF8 !important;
+    border-color: #2AA89B !important;
+    box-shadow: 0 6px 16px rgba(42, 168, 155, 0.14) !important;
+    transform: translateY(-2px);
+  }
+  .emoji-btn.selected .emoji-lbl {
+    color: #0F766E !important;
+  }
+
+  /* Upgraded Capture Today's Glow Card & Take Photo Button */
+  .glow-capture-card {
+    background: linear-gradient(135deg, #FFFFFF 0%, #EDF8F5 100%) !important;
+    border: 1px solid rgba(42, 168, 155, 0.20) !important;
+    border-radius: 22px !important;
+    padding: 14px 16px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03) !important;
+  }
+  .glow-cap-thumb {
+    width: 46px !important;
+    height: 46px !important;
+    border-radius: 14px !important;
+    background: #E2F5F1 !important;
+    color: #0F766E !important;
+    flex-shrink: 0;
+  }
+  .glow-cap-title {
+    font-size: 14.5px !important;
+    font-weight: 800 !important;
+    color: #0F172A !important;
+    line-height: 1.25;
+  }
+  .glow-cap-sub {
+    font-size: 12px !important;
+    color: #64748B !important;
+    margin-top: 2px;
+  }
+  .glow-cap-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 10px 14px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%) !important;
+    color: #FFFFFF !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    border: none !important;
+    white-space: nowrap !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16) !important;
+    flex-shrink: 0;
+  }
+
+  /* Redesigned Numbered Applied Today Card */
+  .infused-summary-card {
+    background: #FFFFFF !important;
+    border-radius: 22px !important;
+    padding: 16px !important;
+    border: 1px solid rgba(15, 23, 42, 0.05) !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03) !important;
+  }
+  .infused-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .infused-card-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: #0F766E;
+    background: #E6F7F4;
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .infused-step-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .infused-step-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #F8FAFC;
+    border: 1px solid rgba(15, 23, 42, 0.04);
+  }
+  .infused-step-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 9px;
+    background: #E2F5F1;
+    color: #0F766E;
+    font-size: 12.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .infused-step-meta {
+    flex: 1;
+    min-width: 0;
+  }
+  .infused-step-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0F172A;
+    line-height: 1.2;
+  }
+  .infused-step-sub {
+    font-size: 11.5px;
+    color: #64748B;
+    margin-top: 2px;
+  }
+  .infused-step-check {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: #DCFCE7;
+    color: #15803D;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* Fixed Bottom Finish Bar */
+  .complete-footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 12px 16px calc(var(--safe-bottom, 16px) + 12px);
+    background: rgba(246, 250, 249, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(15, 23, 42, 0.06);
+    z-index: 30;
+  }
+  .complete-finish-btn {
+    width: 100% !important;
+    margin: 0 !important;
+    background: linear-gradient(135deg, #2AA89B 0%, #1F8E82 100%) !important;
+    box-shadow: 0 8px 20px rgba(42, 168, 155, 0.28) !important;
+  }
+
+  /* =========================================================
+     V14: DUAL-PHASE DAY (AM) & NIGHT (PM) SYSTEM POLISH
+     ========================================================= */
+  .hero-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+  .phase-switcher-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.34);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    flex-shrink: 0;
+  }
+  .phase-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.84);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.22s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .phase-pill-btn.active {
+    background: rgba(255, 255, 255, 0.94);
+    color: #0F291E;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+  }
+  .hero-card.night-mode .phase-pill-btn.active {
+    background: rgba(15, 23, 42, 0.88);
+    color: #E0F2FE;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  }
+  .hero-card .hero-scrim {
+    transition: background 0.35s ease;
+  }
+  .hero-card.night-mode .hero-scrim {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.26) 0%, rgba(15, 39, 58, 0.42) 48%, rgba(11, 25, 44, 0.86) 100%) !important;
+  }
+  .hero-card.night-mode .hero-top-pill {
+    background: rgba(15, 23, 42, 0.62) !important;
+    color: #E0F2FE !important;
+    border: 1px solid rgba(186, 230, 253, 0.22);
+  }
+
+  /* Half-phase (1 of 2 completed) weekly progress circle */
+  .day-col.is-half .day-circle {
+    background: linear-gradient(135deg, #DCFCE7 0%, #FEF3C7 100%);
+    color: #0F766E;
+    border-color: #2AA89B;
+    font-weight: 800;
+    box-shadow: inset 0 0 0 1px rgba(42, 168, 155, 0.18);
+  }
+
+  /* Night mode banner on Completion Screen */
+  .complete-screen.night-mode .complete-banner {
+    background: linear-gradient(160deg, #0F172A 0%, #1E3A5F 56%, #2B6CB0 100%) !important;
+  }
+  .complete-screen.night-mode .complete-day-accent {
+    color: #1D4ED8 !important;
   }

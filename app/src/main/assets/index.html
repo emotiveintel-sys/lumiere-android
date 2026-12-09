@@ -49,19 +49,31 @@
       <div class="week-days-row" id="weekDaysRow"></div>
     </div>
 
-    <!-- 2. Large Hero Ritual Card (30 Calm Unique Photos) -->
-    <div class="hero-card">
+    <!-- 2. Large Hero Ritual Card (Dual-Phase Day / Night) -->
+    <div class="hero-card" id="heroCard">
       <img id="heroDayImg" class="hero-img" alt="Daily Skincare" />
       <div class="hero-scrim"></div>
       <div class="hero-content">
-        <div class="hero-top-pill" id="heroTopPill">Daily Ritual</div>
+        <div class="hero-top-row">
+          <div class="hero-top-pill" id="heroTopPill">Daily Ritual</div>
+          <div class="phase-switcher-pill" role="tablist" aria-label="Routine Phase">
+            <button class="phase-pill-btn active" id="phaseBtnAM" onclick="setActivePhase('AM', true)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <span>Day</span>
+            </button>
+            <button class="phase-pill-btn" id="phaseBtnPM" onclick="setActivePhase('PM', true)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <span>Night</span>
+            </button>
+          </div>
+        </div>
         <div>
           <div class="hero-day-title" id="heroDayTitle">Day 1</div>
-          <div class="hero-day-sub" id="heroDaySub">4 vessels ready • Morning & Evening</div>
+          <div class="hero-day-sub" id="heroDaySub">4 vessels ready • Morning Protection</div>
           <div class="liquid-slider hero-theme" id="heroLiquidTrack">
             <canvas class="liquid-canvas" id="heroLiquidCanvas"></canvas>
             <div class="liquid-slider-label" id="heroLiquidLabel">
-              <span>Slide to start</span>
+              <span id="heroLiquidLabelText">Slide to start Day</span>
               <span class="liquid-slider-chevrons">››</span>
             </div>
             <div class="liquid-thumb" id="heroLiquidThumb">
@@ -125,8 +137,8 @@
       <div class="cal-weekdays"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
       <div class="cal-grid" id="calGrid"></div>
       <div class="cal-legend">
-        <div class="leg-item"><span class="leg-dot" style="background:#22C55E;"></span>Full</div>
-        <div class="leg-item"><span class="leg-dot" style="background:#F59E0B;"></span>1-2 Steps</div>
+        <div class="leg-item"><span class="leg-dot" style="background:#22C55E;"></span>Day &amp; Night</div>
+        <div class="leg-item"><span class="leg-dot" style="background:#F59E0B;"></span>1 Phase</div>
         <div class="leg-item"><span class="leg-dot" style="background:#EF4444;"></span>Missed</div>
       </div>
     </div>
@@ -391,16 +403,16 @@
       <button class="back-btn" onclick="closeSelector()">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
-      <div class="sub-title">Select Your Vessels</div>
+      <div class="sub-title" id="selectorTitle">Morning Vessels</div>
       <div style="width:40px;"></div>
     </div>
 
-    <!-- Centered 3-Tab Animated Preset Bar (Essentials Removed) -->
+    <!-- Centered 3-Tab Dual-Phase Preset Bar -->
     <div class="centered-seg-bar">
       <div class="seg-slider-bg" id="segSliderBg"></div>
-      <button class="seg-opt-btn active" id="segBtn0" onclick="applyPreset('all', 0)">Select All</button>
-      <button class="seg-opt-btn" id="segBtn1" onclick="applyPreset('lastAM', 1)">Last AM</button>
-      <button class="seg-opt-btn" id="segBtn2" onclick="applyPreset('lastPM', 2)">Last PM</button>
+      <button class="seg-opt-btn active" id="segBtn0" onclick="applyPreset('lastAM', 0)">Day (AM)</button>
+      <button class="seg-opt-btn" id="segBtn1" onclick="applyPreset('lastPM', 1)">Night (PM)</button>
+      <button class="seg-opt-btn" id="segBtn2" onclick="applyPreset('all', 2)">All Steps</button>
     </div>
   </div>
 
@@ -461,78 +473,96 @@
   </div>
 </div>
 
-<!-- ================= REDESIGNED RITUAL COMPLETE SCREEN ================= -->
+<!-- ================= REDESIGNED RITUAL COMPLETE SCREEN (V13) ================= -->
 <div class="complete-screen" id="completeScreen">
-  <div class="complete-banner">
-    <div class="complete-congrats">Glow Unlocked!</div>
-    <div class="complete-portrait-ring">
-      <img src="illustrations/moisturizer.jpg" alt="Glowing Skin" />
+  <div class="complete-scroll-area">
+    <div class="complete-banner">
+      <div class="complete-congrats" id="completeCongrats">Morning Glow Unlocked!</div>
+      <div class="complete-portrait-ring">
+        <img src="illustrations/moisturizer.jpg" alt="Glowing Skin" />
+      </div>
+    </div>
+
+    <div class="complete-body">
+      <div class="complete-header-block">
+        <div class="complete-headline">You've completed</div>
+        <div class="complete-day-accent" id="completeDayLabel">Skincare Ritual • Day 1</div>
+        <div class="complete-pills-row">
+          <div class="c-stat-pill green" id="completeStepsPill">4 of 4 Applied</div>
+          <div class="c-stat-pill" id="completeStreakPill">1 Day Streak</div>
+        </div>
+      </div>
+
+      <!-- Redesigned 3-Card Skin Feel Feedback -->
+      <div class="feedback-card">
+        <div class="c-section-label">Skin Check-In</div>
+        <div class="feedback-q">How does your skin feel?</div>
+        <div class="emoji-row">
+          <button class="emoji-btn" id="moodBtn0" onclick="selectMood(0)">
+            <div class="emoji-circle mood-dry">
+              <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
+                <circle cx="12.5" cy="14.5" r="2" fill="currentColor"/>
+                <circle cx="23.5" cy="14.5" r="2" fill="currentColor"/>
+                <path d="M12 24.5C13.8 21.5 22.2 21.5 24 24.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <span class="emoji-lbl">Tight / Dry</span>
+          </button>
+
+          <button class="emoji-btn selected" id="moodBtn1" onclick="selectMood(1)">
+            <div class="emoji-circle mood-calm">
+              <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
+                <circle cx="12.5" cy="14" r="2.2" fill="currentColor"/>
+                <circle cx="23.5" cy="14" r="2.2" fill="currentColor"/>
+                <path d="M11.5 21.5C13.6 25.2 22.4 25.2 24.5 21.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <span class="emoji-lbl">Calm</span>
+          </button>
+
+          <button class="emoji-btn" id="moodBtn2" onclick="selectMood(2)">
+            <div class="emoji-circle mood-glow">
+              <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
+                <path d="M9.5 14.5C11 12.2 14 12.2 15.5 14.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M20.5 14.5C22 12.2 25 12.2 26.5 14.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M11.5 21C13.8 25.8 22.2 25.8 24.5 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M29.5 8.5L30.4 10.6L32.5 11.5L30.4 12.4L29.5 14.5L28.6 12.4L26.5 11.5L28.6 10.6L29.5 8.5Z" fill="currentColor"/>
+              </svg>
+            </div>
+            <span class="emoji-lbl">Dewy Glow</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Upgraded Post-Ritual Face Photo Capture Card -->
+      <div class="glow-capture-card" id="postRitualPhotoCard">
+        <div class="glow-cap-thumb" id="postRitualPhotoThumb">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </div>
+        <div class="glow-cap-info">
+          <div class="glow-cap-title" id="postRitualPhotoTitle">Capture Today's Glow</div>
+          <div class="glow-cap-sub" id="postRitualPhotoSub">Save a check-in photo to Skin Mirror</div>
+        </div>
+        <button class="glow-cap-btn" id="postRitualPhotoBtn" onclick="openPostRitualCamera()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Take Photo</span>
+        </button>
+      </div>
+
+      <!-- Redesigned Numbered Routine Summary Card -->
+      <div class="infused-summary-card">
+        <div class="infused-card-head">
+          <span class="c-section-label">Applied Today</span>
+          <span class="infused-card-badge">Completed</span>
+        </div>
+        <div class="infused-step-list" id="infusedChipRow"></div>
+      </div>
     </div>
   </div>
 
-  <div class="complete-body">
-    <div class="complete-headline">You've completed</div>
-    <div class="complete-day-accent" id="completeDayLabel">Skincare Ritual • Day 1</div>
-
-    <div class="complete-pills-row">
-      <div class="c-stat-pill green" id="completeStepsPill">4 of 4 Applied</div>
-      <div class="c-stat-pill" id="completeStreakPill">1 Day Streak</div>
-    </div>
-
-    <!-- 3-Emoji Feedback Card ("How'd you feel?") -->
-    <div class="feedback-card">
-      <div class="feedback-q">How'd you feel?</div>
-      <div class="emoji-row">
-        <button class="emoji-btn" id="moodBtn0" onclick="selectMood(0)">
-          <div class="emoji-circle">
-            <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
-              <circle cx="12" cy="15" r="2" fill="#64748B"/><circle cx="24" cy="15" r="2" fill="#64748B"/>
-              <path d="M 12 24 Q 18 19, 24 24" stroke="#64748B" stroke-width="2.4" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <span class="emoji-lbl">Tight / Dry</span>
-        </button>
-        <button class="emoji-btn selected" id="moodBtn1" onclick="selectMood(1)">
-          <div class="emoji-circle">
-            <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
-              <circle cx="12" cy="14" r="2.2" fill="#0F766E"/><circle cx="24" cy="14" r="2.2" fill="#0F766E"/>
-              <path d="M 12 21 Q 18 27, 24 21" stroke="#0F766E" stroke-width="2.4" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <span class="emoji-lbl">Calm</span>
-        </button>
-        <button class="emoji-btn" id="moodBtn2" onclick="selectMood(2)">
-          <div class="emoji-circle">
-            <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
-              <path d="M 9 14 L 14 16 L 9 18" stroke="#0F766E" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M 27 14 L 22 16 L 27 18" stroke="#0F766E" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M 12 21 Q 18 28, 24 21" stroke="#0F766E" stroke-width="2.4" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <span class="emoji-lbl">Dewy Glow</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Post-Ritual Face Photo Capture Card -->
-    <div class="glow-capture-card" id="postRitualPhotoCard">
-      <div class="glow-cap-thumb" id="postRitualPhotoThumb">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-      </div>
-      <div class="glow-cap-info">
-        <div class="glow-cap-title" id="postRitualPhotoTitle">Capture Today's Glow</div>
-        <div class="glow-cap-sub" id="postRitualPhotoSub">Save a face photo to your Skin Mirror</div>
-      </div>
-      <button class="glow-cap-btn" id="postRitualPhotoBtn" onclick="openPostRitualCamera()">Take Photo</button>
-    </div>
-
-    <!-- Infused Today Summary Card -->
-    <div class="infused-summary-card">
-      <div style="font-size:12px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:0.6px;">Infused Today</div>
-      <div class="infused-chip-row" id="infusedChipRow"></div>
-    </div>
-
-    <button class="btn-primary" style="margin-top:auto;background:var(--teal);" onclick="finishAndCloseRitual()">Finish</button>
+  <!-- Fixed Bottom Action Bar -->
+  <div class="complete-footer">
+    <button class="btn-primary complete-finish-btn" onclick="finishAndCloseRitual()">Finish</button>
   </div>
 </div>
 

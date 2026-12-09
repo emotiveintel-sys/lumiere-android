@@ -37,7 +37,7 @@ function makeDefaultState() {
     ],
     vault: [],
     logs: [],
-    lastAM: ['p1', 'p3', 'p4'],
+    lastAM: ['p1', 'p2', 'p3', 'p4'],
     lastPM: ['p1', 'p2', 'p3'],
     water: { goalLiters: 2, stepMl: 200, daily: {} },
     profile: { name: '', age: 18, gender: 'Male', skinType: 'Oily', customPhoto: '' },
@@ -142,6 +142,36 @@ function getDaysElapsed() {
   return Math.max(0, Math.floor((today - start) / (1000 * 60 * 60 * 24)));
 }
 
+let activePhase = (new Date().getHours() < 16) ? 'AM' : 'PM';
+let phaseManuallySet = false;
+
+function getLogPeriod(log) {
+  if (log && (log.period === 'AM' || log.period === 'PM')) return log.period;
+  const h = log && log.ts ? new Date(log.ts).getHours() : 9;
+  return h < 16 ? 'AM' : 'PM';
+}
+
+function getDayPhases(dateKey) {
+  const logs = state.logs.filter(l => l.date === dateKey);
+  let am = false, pm = false;
+  logs.forEach(l => {
+    const p = getLogPeriod(l);
+    if (p === 'AM') am = true;
+    else pm = true;
+  });
+  return { am, pm, both: am && pm, any: am || pm, logs };
+}
+
+function setActivePhase(phase, manual = true) {
+  if (phase !== 'AM' && phase !== 'PM') return;
+  activePhase = phase;
+  if (manual) {
+    phaseManuallySet = true;
+    haptic('light');
+  }
+  renderHome();
+}
+
 function renderHome() {
   const daysElapsed = getDaysElapsed();
   const currentDayNum = daysElapsed + 1;
@@ -149,11 +179,21 @@ function renderHome() {
   const weekStartOffset = (currentWeekNum - 1) * 7;
 
   const today = new Date();
+  const todayKey = toDateKey(today);
+  const todayPhases = getDayPhases(todayKey);
+
+  // Smart default phase if user hasn't manually toggled
+  if (!phaseManuallySet) {
+    if (todayPhases.am && !todayPhases.pm) activePhase = 'PM';
+    else if (!todayPhases.am && today.getHours() < 16) activePhase = 'AM';
+    else activePhase = today.getHours() < 16 ? 'AM' : 'PM';
+  }
+
   document.getElementById('homeDateSub').textContent = today.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
   document.getElementById('homeWeekTitle').textContent = `Week ${currentWeekNum}`;
   document.getElementById('homeWeekSub').textContent = currentWeekNum <= 4 ? 'Phase 1 • Barrier Foundation' : 'Phase 2 • Luminous Refinement';
 
-  const startBase = new Date((state.createdDate || toDateKey(today)) + 'T00:00:00');
+  const startBase = new Date((state.createdDate || todayKey) + 'T00:00:00');
   let weekDoneCount = 0, rowHtml = '';
 
   for (let i = 0; i < 7; i++) {
@@ -162,13 +202,14 @@ function renderHome() {
     d.setDate(startBase.getDate() + weekStartOffset + i);
     const key = toDateKey(d);
     const isToday = dayNum === currentDayNum;
-    const isDone = state.logs.some(l => l.date === key);
-    if (isDone) weekDoneCount++;
+    const ph = getDayPhases(key);
+    if (ph.any) weekDoneCount++;
+    const stateCls = ph.both ? 'is-done' : (ph.any ? 'is-half' : '');
     rowHtml += `
-      <div class="day-col ${isToday ? 'is-today' : ''} ${isDone ? 'is-done' : ''}">
+      <div class="day-col ${isToday ? 'is-today' : ''} ${stateCls}">
         <div class="today-pointer"></div>
         <div class="day-circle">
-          ${isDone
+          ${ph.both
             ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"/></svg>`
             : dayNum}
         </div>
@@ -182,12 +223,47 @@ function renderHome() {
   const heroImg = document.getElementById('heroDayImg');
   if (heroImg.src !== photoUrl) heroImg.src = photoUrl;
 
-  const todayDone = state.logs.some(l => l.date === toDateKey(today));
-  document.getElementById('heroTopPill').textContent = todayDone ? `Week ${currentWeekNum} • Completed` : `Week ${currentWeekNum} • Daily Ritual`;
+  const isPM = activePhase === 'PM';
+  const heroCard = document.getElementById('heroCard');
+  if (heroCard) heroCard.classList.toggle('night-mode', isPM);
+
+  const btnAM = document.getElementById('phaseBtnAM');
+  const btnPM = document.getElementById('phaseBtnPM');
+  if (btnAM) btnAM.classList.toggle('active', !isPM);
+  if (btnPM) btnPM.classList.toggle('active', isPM);
+
+  if (typeof heroLiquidSlider !== 'undefined' && heroLiquidSlider && heroLiquidSlider.setColor) {
+    if (isPM) heroLiquidSlider.setColor('#1E3A5F', '#38BDF8');
+    else heroLiquidSlider.setColor('#0F766E', '#5EEAD4');
+  }
+
+  const validIds = new Set(state.products.map(p => p.id));
+  const amCount = (state.lastAM || []).filter(id => validIds.has(id)).length || state.products.length;
+  const pmCount = (state.lastPM || []).filter(id => validIds.has(id)).length || Math.max(1, state.products.length - 1);
+
+  let pillText = `Week ${currentWeekNum} • ${isPM ? 'Night Ritual' : 'Day Ritual'}`;
+  if (todayPhases.both) pillText = `Week ${currentWeekNum} • Day & Night Done`;
+  else if (!isPM && todayPhases.am) pillText = `Week ${currentWeekNum} • Day Done`;
+  else if (isPM && todayPhases.pm) pillText = `Week ${currentWeekNum} • Night Done`;
+
+  document.getElementById('heroTopPill').textContent = pillText;
   document.getElementById('heroDayTitle').textContent = `Day ${currentDayNum}`;
-  document.getElementById('heroDaySub').textContent = todayDone
-    ? `Great work today • Tap Start for another session`
-    : `${state.products.length} vessels ready • Morning & Night`;
+
+  const amStatus = todayPhases.am ? 'Day ✓' : `Day (${amCount})`;
+  const pmStatus = todayPhases.pm ? 'Night ✓' : `Night (${pmCount})`;
+  if (todayPhases.both) {
+    document.getElementById('heroDaySub').textContent = `Both phases complete • ${amStatus} • ${pmStatus}`;
+  } else if (isPM) {
+    document.getElementById('heroDaySub').textContent = `${pmCount} vessels ready • ${amStatus} • Night Repair`;
+  } else {
+    document.getElementById('heroDaySub').textContent = `${amCount} vessels ready • Morning Protection • ${pmStatus}`;
+  }
+
+  const sliderLabel = document.getElementById('heroLiquidLabelText');
+  if (sliderLabel) {
+    if (isPM) sliderLabel.textContent = todayPhases.pm ? 'Redo Night ritual' : 'Slide to start Night';
+    else sliderLabel.textContent = todayPhases.am ? 'Redo Day ritual' : 'Slide to start Day';
+  }
 
   renderWaterWidgets(false);
 }
@@ -240,19 +316,24 @@ function renderJourneyScreen() {
       const dayNum = (w.week - 1) * 7 + i + 1;
       const d = new Date(startBase);
       d.setDate(startBase.getDate() + dayNum - 1);
-      const isDone = state.logs.some(l => l.date === toDateKey(d));
+      const ph = getDayPhases(toDateKey(d));
+      const isDone = ph.any;
       const isToday = dayNum === currentDayNum;
       const thumbUrl = CALM_DAY_PHOTOS[(dayNum - 1) % CALM_DAY_PHOTOS.length];
+      let statusLabel = isToday ? 'Today' : dayNum < currentDayNum ? 'Missed' : 'Upcoming';
+      if (ph.both) statusLabel = 'Day & Night Done';
+      else if (ph.am) statusLabel = 'Day Done • Night Pending';
+      else if (ph.pm) statusLabel = 'Night Done • Day Pending';
       daysHtml += `
         <div class="journey-day-row">
           <div class="j-day-thumb">
             <img src="${thumbUrl}" alt="" />
-            ${isDone ? `<div class="j-day-tick-overlay"><div class="j-day-tick-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div></div>` : ''}
+            ${ph.both ? `<div class="j-day-tick-overlay"><div class="j-day-tick-circle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div></div>` : ''}
           </div>
           <div style="flex:1;">
             <div class="j-day-label">Day ${dayNum}</div>
-            <div class="j-day-status" style="${isDone ? 'color:var(--green);' : isToday ? 'color:var(--teal);font-weight:700;' : ''}">
-              ${isDone ? 'Completed' : isToday ? 'Today' : dayNum < currentDayNum ? 'Missed' : 'Upcoming'}
+            <div class="j-day-status" style="${ph.both ? 'color:var(--green);font-weight:700;' : isDone ? 'color:var(--teal);font-weight:600;' : isToday ? 'color:var(--teal);font-weight:700;' : ''}">
+              ${statusLabel}
             </div>
           </div>
         </div>
@@ -512,10 +593,9 @@ function formatEstDate(daysAhead) {
 function openRitualSelector() {
   if (!state.products.length) { showToast('No Products', 'Add products on the Shelf tab first.'); return; }
   haptic('light');
-  selectedOrder = state.products.map(p => p.id);
-  activePresetIdx = 0;
-  updatePresetTabUI(0);
-  renderSelectorVerticalList();
+  const startPreset = activePhase === 'PM' ? 'lastPM' : 'lastAM';
+  const startIdx = activePhase === 'PM' ? 1 : 0;
+  applyPreset(startPreset, startIdx, false);
   document.getElementById('selectorOverlay').classList.add('open');
 }
 function closeSelector() { document.getElementById('selectorOverlay').classList.remove('open'); }
@@ -526,16 +606,27 @@ function updatePresetTabUI(idx) {
   for (let i = 0; i < 3; i++) {
     document.getElementById('segBtn' + i).classList.toggle('active', i === idx);
   }
+  const titleEl = document.getElementById('selectorTitle');
+  if (titleEl) {
+    titleEl.textContent = activePhase === 'PM' ? 'Night Vessels (PM)' : 'Morning Vessels (AM)';
+  }
 }
 
-function applyPreset(type, idx) {
-  haptic('light');
+function applyPreset(type, idx, vibrate = true) {
+  if (vibrate) haptic('light');
+  if (type === 'lastAM') activePhase = 'AM';
+  else if (type === 'lastPM') activePhase = 'PM';
   updatePresetTabUI(idx);
   const valid = new Set(state.products.map(p => p.id));
   if (type === 'all') selectedOrder = state.products.map(p => p.id);
   else if (type === 'lastAM') selectedOrder = (state.lastAM || []).filter(id => valid.has(id));
   else selectedOrder = (state.lastPM || []).filter(id => valid.has(id));
-  if (!selectedOrder.length && state.products.length) selectedOrder = [state.products[0].id];
+  if (!selectedOrder.length && state.products.length) {
+    selectedOrder = activePhase === 'PM'
+      ? state.products.filter(p => p.shape !== 'tube').map(p => p.id)
+      : state.products.map(p => p.id);
+    if (!selectedOrder.length) selectedOrder = [state.products[0].id];
+  }
   renderSelectorVerticalList();
 }
 
@@ -569,7 +660,7 @@ function renderSelectorVerticalList() {
     `;
   }).join('');
   document.getElementById('beginSelectedBtn').textContent = selectedOrder.length
-    ? `Begin Ritual (${selectedOrder.length} Selected)`
+    ? `Begin ${activePhase === 'PM' ? 'Night' : 'Day'} Ritual (${selectedOrder.length} Selected)`
     : 'Select at least 1 vessel';
 }
 
@@ -888,7 +979,7 @@ function renderRitualStep() {
     return;
   }
 
-  document.getElementById('ritualStepBadge').textContent = `Step ${ritualIdx + 1} of ${ritualQueue.length}`;
+  document.getElementById('ritualStepBadge').textContent = `${activePhase === 'PM' ? 'Night' : 'Day'} • Step ${ritualIdx + 1} of ${ritualQueue.length}`;
   document.getElementById('ritualProdName').textContent = p.name;
   document.getElementById('ritualProdSub').textContent = p.sub;
   document.getElementById('ritualSkipBtn').style.visibility = 'visible';
@@ -1003,19 +1094,33 @@ function openCompleteScreen() {
   stopRitualAnimation();
   document.getElementById('ritualScreen').classList.remove('open');
   const dayNum = getDaysElapsed() + 1;
-  document.getElementById('completeDayLabel').textContent = `Skincare Ritual • Day ${dayNum}`;
+  const isPM = activePhase === 'PM';
+  const compEl = document.getElementById('completeScreen');
+  if (compEl) compEl.classList.toggle('night-mode', isPM);
+  const congratsEl = document.getElementById('completeCongrats');
+  if (congratsEl) congratsEl.textContent = isPM ? 'Night Repair Complete!' : 'Morning Glow Unlocked!';
+  document.getElementById('completeDayLabel').textContent = `${isPM ? 'Night Ritual (PM)' : 'Day Ritual (AM)'} • Day ${dayNum}`;
   document.getElementById('completeStepsPill').textContent = `${ritualCompletedIds.length} of ${ritualQueue.length} Applied`;
   document.getElementById('completeStreakPill').textContent = `${Math.max(1, computeStreak() + (state.logs.some(l => l.date === toDateKey(new Date())) ? 0 : 1))} Day Streak`;
 
   const chipRow = document.getElementById('infusedChipRow');
   if (ritualCompletedIds.length) {
-    chipRow.innerHTML = ritualCompletedIds.map(id => {
+    chipRow.innerHTML = ritualCompletedIds.map((id, idx) => {
       const p = state.products.find(x => x.id === id);
       if (!p) return '';
-      return `<div class="infused-chip"><span class="infused-dot" style="background:${p.color};"></span>${p.name} <span style="color:var(--green);">+1</span></div>`;
+      return `<div class="infused-step-item">
+        <div class="infused-step-num">${idx + 1}</div>
+        <div class="infused-step-meta">
+          <div class="infused-step-name">${p.name}</div>
+          <div class="infused-step-sub">${p.sub || 'Applied'}</div>
+        </div>
+        <div class="infused-step-check">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+      </div>`;
     }).join('');
   } else {
-    chipRow.innerHTML = `<div style="font-size:12px;color:var(--ink-3);">All steps were skipped this session.</div>`;
+    chipRow.innerHTML = `<div style="font-size:13px;color:var(--ink-3);padding:8px 0;">All steps were skipped this session.</div>`;
   }
 
   updatePostRitualPhotoCard();
@@ -1040,8 +1145,8 @@ function finishAndCloseRitual() {
       const prod = state.products.find(x => x.id === id);
       if (prod) prod.count = Math.min(prod.target, prod.count + 1);
     });
-    const isAM = new Date().getHours() < 16;
-    if (isAM) state.lastAM = [...ritualCompletedIds];
+    const loggedPhase = activePhase === 'PM' ? 'PM' : 'AM';
+    if (loggedPhase === 'AM') state.lastAM = [...ritualCompletedIds];
     else state.lastPM = [...ritualCompletedIds];
 
     const feelScore = selectedMoodIdx === 0 ? 45 : selectedMoodIdx === 1 ? 75 : 96;
@@ -1051,11 +1156,20 @@ function finishAndCloseRitual() {
       ts: Date.now(),
       productIds: [...ritualCompletedIds],
       feel: feelScore,
-      period: isAM ? 'AM' : 'PM'
+      period: loggedPhase
     });
     saveState();
-    if (window.AndroidBridge && window.AndroidBridge.markRitualLogged) window.AndroidBridge.markRitualLogged();
-    showToast('Ritual Saved', `${ritualCompletedIds.length} steps infused today.`, true);
+    if (window.AndroidBridge && window.AndroidBridge.markRitualPhaseLogged) {
+      window.AndroidBridge.markRitualPhaseLogged(loggedPhase);
+    } else if (window.AndroidBridge && window.AndroidBridge.markRitualLogged) {
+      window.AndroidBridge.markRitualLogged();
+    }
+    phaseManuallySet = false;
+    showToast(
+      loggedPhase === 'AM' ? 'Day Ritual Saved' : 'Night Ritual Saved',
+      `${ritualCompletedIds.length} ${loggedPhase} steps infused today.`,
+      true
+    );
   }
   document.getElementById('completeScreen').classList.remove('open');
   renderHome(); renderShelf(); renderCalendar();
@@ -1326,11 +1440,9 @@ function saveCraftedVessel() {
 
 let calYear = new Date().getFullYear(), calMonth = new Date().getMonth();
 function getDayStatus(dateKey) {
-  const dayLogs = state.logs.filter(l => l.date === dateKey);
-  if (dayLogs.length > 0) {
-    const uniq = new Set(dayLogs.flatMap(l => l.productIds || []));
-    return uniq.size >= Math.max(3, state.products.length) ? 'green' : 'yellow';
-  }
+  const ph = getDayPhases(dateKey);
+  if (ph.both) return 'green';
+  if (ph.any) return 'yellow';
   const todayKey = toDateKey(new Date());
   if (dateKey < todayKey && dateKey >= (state.createdDate || todayKey)) return 'red';
   return 'neutral';
@@ -1362,12 +1474,38 @@ function renderCalendar() {
   document.getElementById('statStreak').textContent = computeStreak() + 'd';
 }
 function openDaySheet(dateKey) {
-  const logs = state.logs.filter(l => l.date === dateKey);
-  openSheet(`<div style="font-size:12px;font-weight:700;color:var(--ink-3);">${dateKey}</div><div style="font-size:20px;font-weight:700;margin:4px 0 16px;">${logs.length ? 'Ritual Logged' : 'Log or Backdate Day'}</div><div style="display:flex;flex-direction:column;gap:8px;"><button class="btn-primary" onclick="backdateDay('${dateKey}','full')">Log Full Routine (Green)</button><button class="btn-secondary" onclick="backdateDay('${dateKey}','survival')">Log 1-2 Steps (Yellow)</button>${logs.length ? `<button class="btn-secondary" style="color:var(--red);" onclick="state.logs=state.logs.filter(l=>l.date!=='${dateKey}');saveState();closeSheet();renderCalendar();renderHome();">Clear Day</button>` : ''}</div>`);
+  const ph = getDayPhases(dateKey);
+  const amBadge = ph.am
+    ? `<span style="padding:4px 10px;border-radius:999px;background:#DCFCE7;color:#15803D;font-size:12px;font-weight:700;">Day (AM) ✓</span>`
+    : `<span style="padding:4px 10px;border-radius:999px;background:#F1F5F9;color:#64748B;font-size:12px;font-weight:700;">Day (AM) —</span>`;
+  const pmBadge = ph.pm
+    ? `<span style="padding:4px 10px;border-radius:999px;background:#E0F2FE;color:#0369A1;font-size:12px;font-weight:700;">Night (PM) ✓</span>`
+    : `<span style="padding:4px 10px;border-radius:999px;background:#F1F5F9;color:#64748B;font-size:12px;font-weight:700;">Night (PM) —</span>`;
+  const heading = ph.both ? 'Day & Night Logged' : ph.any ? '1 of 2 Phases Logged' : 'Log or Backdate Day';
+  openSheet(`
+    <div style="font-size:12px;font-weight:700;color:var(--ink-3);">${dateKey}</div>
+    <div style="font-size:20px;font-weight:700;margin:4px 0 12px;">${heading}</div>
+    <div style="display:flex;gap:8px;margin-bottom:16px;">${amBadge}${pmBadge}</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      ${!ph.both ? `<button class="btn-primary" onclick="backdateDay('${dateKey}','both')">Log Both Day &amp; Night (Green)</button>` : ''}
+      ${!ph.am ? `<button class="btn-secondary" onclick="backdateDay('${dateKey}','AM')">Log Day Routine (AM)</button>` : ''}
+      ${!ph.pm ? `<button class="btn-secondary" onclick="backdateDay('${dateKey}','PM')">Log Night Routine (PM)</button>` : ''}
+      ${ph.any ? `<button class="btn-secondary" style="color:var(--red);" onclick="state.logs=state.logs.filter(l=>l.date!=='${dateKey}');saveState();closeSheet();renderCalendar();renderHome();">Clear Day</button>` : ''}
+    </div>
+  `);
 }
 function backdateDay(dateKey, mode) {
-  const ids = mode === 'full' ? state.products.map(p => p.id) : state.products.slice(0, Math.min(2, state.products.length)).map(p => p.id);
-  state.logs.push({ id: 'bd_' + Date.now(), date: dateKey, ts: Date.now(), productIds: ids, feel: 80, period: 'PM' });
+  const valid = new Set(state.products.map(p => p.id));
+  const amIds = (state.lastAM || []).filter(id => valid.has(id));
+  const pmIds = (state.lastPM || []).filter(id => valid.has(id));
+  const fallbackAll = state.products.map(p => p.id);
+  const ph = getDayPhases(dateKey);
+  if ((mode === 'AM' || mode === 'both') && !ph.am) {
+    state.logs.push({ id: 'bd_am_' + Date.now(), date: dateKey, ts: Date.now(), productIds: amIds.length ? amIds : fallbackAll, feel: 80, period: 'AM' });
+  }
+  if ((mode === 'PM' || mode === 'both') && !ph.pm) {
+    state.logs.push({ id: 'bd_pm_' + (Date.now() + 1), date: dateKey, ts: Date.now(), productIds: pmIds.length ? pmIds : fallbackAll, feel: 85, period: 'PM' });
+  }
   saveState(); closeSheet(); renderCalendar(); renderHome();
 }
 

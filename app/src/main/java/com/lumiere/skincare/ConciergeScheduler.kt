@@ -23,10 +23,25 @@ class ConciergeNotificationWorker(
         val message = inputData.getString("MESSAGE") ?: "Time for your daily skincare ritual."
         val prefs = applicationContext.getSharedPreferences("lumiere_prefs", Context.MODE_PRIVATE)
 
-        val lastLogMs = prefs.getLong("last_ritual_ts", 0L)
-        val hoursSinceLast = (System.currentTimeMillis() - lastLogMs) / (1000.0 * 60.0 * 60.0)
-        if (hoursSinceLast < 2.0) {
+        val cal = Calendar.getInstance()
+        val todayKey = String.format(
+            "%04d-%02d-%02d",
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            cal.get(Calendar.DAY_OF_MONTH)
+        )
+        if (slot == "MORNING" && prefs.getString("last_am_date", "") == todayKey) {
             return Result.success()
+        }
+        if (slot == "NIGHT" && prefs.getString("last_pm_date", "") == todayKey) {
+            return Result.success()
+        }
+        if (slot != "NIGHT") {
+            val lastLogMs = prefs.getLong("last_ritual_ts", 0L)
+            val hoursSinceLast = (System.currentTimeMillis() - lastLogMs) / (1000.0 * 60.0 * 60.0)
+            if (hoursSinceLast < 2.0) {
+                return Result.success()
+            }
         }
 
         ConciergeScheduler.sendImmediateNotification(applicationContext, slot, title, message)
@@ -35,7 +50,7 @@ class ConciergeNotificationWorker(
 }
 
 object ConciergeScheduler {
-    private const val CHANNEL_ID = "lumiere_reminders_v13"
+    private const val CHANNEL_ID = "lumiere_reminders_v14"
 
     private val defaultRemindersJson = """[
         {"id":"MORNING","time":"07:00","enabled":true,"title":"Your skin is still asleep","message":"Heyy you woke up already, but your skin is still sleeping beneath a layer of dead cells. Complete your skincare to peel them off."},
@@ -44,9 +59,20 @@ object ConciergeScheduler {
         {"id":"NIGHT","time":"20:00","enabled":true,"title":"Night shift skin repair","message":"Your skin cells are clocking in for the night shift. Don't send them to work empty-handed—apply your serum and seal the barrier."}
     ]"""
 
-    fun markRitualLogged(context: Context) {
+    fun markRitualLogged(context: Context, period: String? = null) {
         val prefs = context.getSharedPreferences("lumiere_prefs", Context.MODE_PRIVATE)
-        prefs.edit().putLong("last_ritual_ts", System.currentTimeMillis()).apply()
+        val cal = Calendar.getInstance()
+        val todayKey = String.format(
+            "%04d-%02d-%02d",
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            cal.get(Calendar.DAY_OF_MONTH)
+        )
+        val resolvedPeriod = period ?: if (cal.get(Calendar.HOUR_OF_DAY) < 16) "AM" else "PM"
+        val editor = prefs.edit().putLong("last_ritual_ts", System.currentTimeMillis())
+        if (resolvedPeriod == "PM") editor.putString("last_pm_date", todayKey)
+        else editor.putString("last_am_date", todayKey)
+        editor.apply()
     }
 
     fun scheduleFromPrefs(context: Context) {
@@ -69,7 +95,7 @@ object ConciergeScheduler {
                 val title = item.optString("title", "LUMIÈRE Reminder")
                 val message = item.optString("message", "Complete your skincare ritual.")
 
-                val workName = "lumiere_v13_$id"
+                val workName = "lumiere_v14_$id"
                 if (!enabled) {
                     WorkManager.getInstance(context).cancelUniqueWork(workName)
                 } else {

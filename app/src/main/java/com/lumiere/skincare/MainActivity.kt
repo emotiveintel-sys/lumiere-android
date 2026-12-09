@@ -278,7 +278,12 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun markRitualLogged() {
-            ConciergeScheduler.markRitualLogged(context)
+            ConciergeScheduler.markRitualLogged(context, null)
+        }
+
+        @JavascriptInterface
+        fun markRitualPhaseLogged(period: String) {
+            ConciergeScheduler.markRitualLogged(context, period)
         }
 
         @JavascriptInterface
