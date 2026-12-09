@@ -1921,13 +1921,15 @@
   }
 
   /* =========================================================
-     V11: FULL-FACE 3D VIDEO STAGE (ZERO TOP CROP + SEAMLESS MINT BACKDROP)
+     V12: EXACT 16:9 LANDSCAPE 3D VIDEO STAGE (ZERO CROP, ZERO BARS)
      ========================================================= */
   .ritual-visual-stage {
-    margin: 0 16px;
-    height: clamp(304px, 39vh, 360px) !important;
-    border-radius: 28px !important;
-    background: linear-gradient(180deg, #E9F4F0 0%, #F1F8F5 100%) !important;
+    width: calc(100% - 32px);
+    margin: 0 auto;
+    aspect-ratio: 16 / 9;
+    height: auto !important;
+    border-radius: 24px !important;
+    background: #E3F1F1 !important;
     border: 1px solid rgba(42, 168, 155, 0.14) !important;
     position: relative;
     overflow: hidden;
@@ -1941,18 +1943,23 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain !important;
-    object-position: center bottom !important;
+    object-fit: cover !important;
+    object-position: center center !important;
     animation: none !important;
+    opacity: 1;
+    transition: opacity 0.25s ease;
     z-index: 1;
+  }
+  .ritual-art-img.hidden-poster {
+    opacity: 0;
   }
   .ritual-art-video {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain !important;
-    object-position: center bottom !important;
+    object-fit: cover !important;
+    object-position: center center !important;
     pointer-events: none;
     transition: opacity 0.38s linear;
     will-change: opacity;

@@ -30,6 +30,8 @@
 
   function resetDecks() {
     clearTimers();
+    const imgEl = document.getElementById('ritualArtImg');
+    if (imgEl) imgEl.classList.remove('hidden-poster');
     ['ritualArtVideoA', 'ritualArtVideoB'].forEach(id => {
       const v = document.getElementById(id);
       if (v) {
@@ -121,7 +123,11 @@
         try { vidA.pause(); } catch (e) {}
         vidA.className = 'ritual-art-video over';
       };
-      vidA.play().catch(() => {});
+      vidA.play().then(() => {
+        if (token !== requestToken) return;
+        const imgEl = document.getElementById('ritualArtImg');
+        if (imgEl) imgEl.classList.add('hidden-poster');
+      }).catch(() => {});
       return;
     }
 
@@ -131,7 +137,11 @@
     const loopStart = 0.08;
 
     try { vidB.currentTime = loopStart; } catch (e) {}
-    vidA.play().catch(() => {});
+    vidA.play().then(() => {
+      if (token !== requestToken) return;
+      const imgEl = document.getElementById('ritualArtImg');
+      if (imgEl) imgEl.classList.add('hidden-poster');
+    }).catch(() => {});
 
     let active = vidA;
     let standby = vidB;
