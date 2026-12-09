@@ -25,10 +25,15 @@
 <div class="app-shell">
   <!-- ================= TAB 1: HOME ================= -->
   <section class="screen active" id="screen-home">
-    <div class="screen-header">
+    <div class="screen-header home-header-v16">
       <div>
-        <div class="screen-title">LUMIÈRE</div>
+        <div class="home-greeting-kicker" id="homeGreetingKicker">Good morning</div>
+        <div class="screen-title editorial-display">LUMIÈRE</div>
         <div class="screen-sub" id="homeDateSub">Daily Skincare Routine</div>
+      </div>
+      <div class="home-streak-chip" id="homeStreakChip" onclick="openJourneyScreen()">
+        <span class="streak-dot-glow"></span>
+        <span id="homeStreakChipText">0d streak</span>
       </div>
     </div>
 
@@ -156,6 +161,32 @@
       <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Your Skin Photo Vault</div>
       <div style="font-size:13px;color:var(--ink-3);line-height:1.5;">Capture a daily face photo to track your skin improvements over time.</div>
     </div>
+    <!-- V16 Before & After Comparison Slider (Auto-shows when 2+ photos exist) -->
+    <div class="mirror-compare-card" id="mirrorCompareCard" style="display:none;">
+      <div class="mirror-compare-head">
+        <div>
+          <div class="c-section-label">Skin Progress</div>
+          <div class="mirror-compare-title">Before &amp; After</div>
+        </div>
+        <div class="mirror-compare-meta" id="mirrorCompareMeta">Day 1 vs Latest</div>
+      </div>
+      <div class="compare-stage" id="compareStage">
+        <img id="compareAfterImg" class="compare-img" alt="Latest Skin" />
+        <div class="compare-before-clip" id="compareBeforeClip">
+          <img id="compareBeforeImg" class="compare-img" alt="Day 1 Skin" />
+        </div>
+        <div class="compare-divider" id="compareDivider">
+          <div class="compare-handle">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+        <span class="compare-tag left" id="compareBeforeTag">Day 1</span>
+        <span class="compare-tag right" id="compareAfterTag">Latest</span>
+        <input type="range" min="5" max="95" value="50" class="compare-range" id="compareRange" oninput="updateCompareSlider(this.value)" aria-label="Before and after comparison" />
+      </div>
+    </div>
+
     <div class="mirror-grid" id="mirrorGalleryGrid"></div>
   </section>
 
@@ -429,7 +460,13 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
     <div class="ritual-step-pill" id="ritualStepBadge">Step 1 of 4</div>
-    <button class="skip-btn" id="ritualSkipBtn" onclick="skipCurrentStep()">Skip</button>
+    <div class="ritual-top-actions">
+      <button class="ritual-sound-btn" id="ritualSoundBtn" onclick="toggleRitualSound()" aria-label="Toggle chime">
+        <svg id="ritualSoundIconOn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg id="ritualSoundIconOff" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      </button>
+      <button class="skip-btn" id="ritualSkipBtn" onclick="skipCurrentStep()">Skip</button>
+    </div>
   </div>
 
   <!-- V10 3D Video Skincare Demonstration Stage (Still Bare Face -> Play on Slide-to-Apply) -->

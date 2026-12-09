@@ -2344,3 +2344,274 @@
   .complete-screen.night-mode .complete-day-accent {
     color: #1D4ED8 !important;
   }
+
+  /* =========================================================
+     V16: LIQUID GLASS POLISH, AMBIENT PHASE, RITUAL GLOW, COMPARE SLIDER
+     ========================================================= */
+  body {
+    transition: background-color 0.45s ease;
+  }
+  body.phase-night {
+    background: #EEF3F8 !important;
+  }
+
+  /* Editorial serif pairing for luxury hero moments */
+  .editorial-display,
+  .hero-day-title,
+  .complete-congrats {
+    font-family: Georgia, 'Times New Roman', serif !important;
+    letter-spacing: -0.3px !important;
+  }
+
+  /* Home Header Greeting + Live Streak Pill */
+  .home-header-v16 {
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: space-between !important;
+    gap: 12px;
+  }
+  .home-greeting-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: #0F766E;
+    margin-bottom: 2px;
+  }
+  body.phase-night .home-greeting-kicker {
+    color: #2B6CB0;
+  }
+  .home-streak-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px rgba(15, 23, 42, 0.05);
+    font-size: 12px;
+    font-weight: 700;
+    color: #0F291E;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .streak-dot-glow {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #16A34A;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+  }
+
+  /* Specular Liquid Glass Surface Highlights & Ambient Shadows */
+  .week-card,
+  .water-home-card,
+  .feedback-card,
+  .glow-capture-card,
+  .infused-summary-card,
+  .mirror-compare-card {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 10px 28px rgba(15, 23, 42, 0.055) !important;
+  }
+  .bottom-nav {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 12px 32px rgba(15, 23, 42, 0.11) !important;
+  }
+
+  /* Spring-Physics Press States */
+  .week-card,
+  .water-home-card,
+  .emoji-btn,
+  .home-streak-chip,
+  .glow-cap-btn,
+  .v-vessel-card {
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease !important;
+  }
+  .week-card:active,
+  .water-home-card:active,
+  .emoji-btn:active,
+  .home-streak-chip:active,
+  .glow-cap-btn:active,
+  .v-vessel-card:active {
+    transform: scale(0.975);
+  }
+
+  /* Active Ritual: Sound Toggle, Ambient Halo Glow & Step Morph */
+  .ritual-top-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ritual-sound-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: rgba(255, 255, 255, 0.85);
+    color: #0F766E;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ritual-sound-btn.muted {
+    color: #94A3B8;
+    background: rgba(241, 245, 249, 0.9);
+  }
+  .ritual-visual-stage {
+    --step-glow: #2AA89B;
+    transition: box-shadow 0.55s ease, transform 0.28s ease !important;
+    box-shadow: 0 12px 32px -6px color-mix(in srgb, var(--step-glow) 30%, transparent), 0 8px 24px rgba(15, 23, 42, 0.06) !important;
+  }
+  .ritual-visual-stage.is-absorbing-glow {
+    animation: ritualHaloPulse 3.2s ease-in-out infinite;
+  }
+  @keyframes ritualHaloPulse {
+    0%, 100% {
+      box-shadow: 0 12px 30px -4px color-mix(in srgb, var(--step-glow) 28%, transparent), 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    50% {
+      box-shadow: 0 16px 42px -2px color-mix(in srgb, var(--step-glow) 46%, transparent), 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+  }
+  .ritual-visual-stage.step-morph-in {
+    animation: ritualStepMorph 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes ritualStepMorph {
+    from { opacity: 0.72; transform: scale(0.97); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  /* History Calendar: Split Day (AM) & Night (PM) Dots */
+  .cal-tile {
+    position: relative;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .cal-phase-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 5px;
+  }
+  .cal-pdot {
+    width: 4.5px;
+    height: 4.5px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.32);
+  }
+  .cal-pdot.am.on {
+    background: #FEF08A;
+    box-shadow: 0 0 4px rgba(254, 240, 138, 0.8);
+  }
+  .cal-pdot.pm.on {
+    background: #BAE6FD;
+    box-shadow: 0 0 4px rgba(186, 230, 253, 0.8);
+  }
+
+  /* Mirror Tab: Before & After Interactive Comparison Card */
+  .mirror-compare-card {
+    background: #FFFFFF;
+    border-radius: 22px;
+    padding: 14px;
+    margin-bottom: 16px;
+    border: 1px solid rgba(15, 23, 42, 0.05);
+  }
+  .mirror-compare-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .mirror-compare-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0F172A;
+    margin-top: 2px;
+  }
+  .mirror-compare-meta {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #0F766E;
+    background: #E6F7F4;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .compare-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #E2E8F0;
+    user-select: none;
+    touch-action: pan-y;
+  }
+  .compare-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .compare-before-clip {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 50% 0 0);
+    pointer-events: none;
+  }
+  .compare-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 0 10px rgba(15, 23, 42, 0.35);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .compare-handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.94);
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+  }
+  .compare-tag {
+    position: absolute;
+    bottom: 10px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    pointer-events: none;
+  }
+  .compare-tag.left { left: 10px; }
+  .compare-tag.right { right: 10px; }
+  .compare-range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: ew-resize;
+    margin: 0;
+    z-index: 5;
+  }

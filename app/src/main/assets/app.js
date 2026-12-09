@@ -190,6 +190,16 @@ function renderHome() {
   }
 
   document.getElementById('homeDateSub').textContent = today.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+  const hr = today.getHours();
+  const greetEl = document.getElementById('homeGreetingKicker');
+  if (greetEl) {
+    greetEl.textContent = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Time to unwind';
+  }
+  const streakEl = document.getElementById('homeStreakChipText');
+  if (streakEl) {
+    const s = computeStreak();
+    streakEl.textContent = s > 0 ? `${s}d streak` : `Day ${currentDayNum}`;
+  }
   document.getElementById('homeWeekTitle').textContent = `Week ${currentWeekNum}`;
   document.getElementById('homeWeekSub').textContent = currentWeekNum <= 4 ? 'Phase 1 • Barrier Foundation' : 'Phase 2 • Luminous Refinement';
 
@@ -226,6 +236,7 @@ function renderHome() {
   const isPM = activePhase === 'PM';
   const heroCard = document.getElementById('heroCard');
   if (heroCard) heroCard.classList.toggle('night-mode', isPM);
+  document.body.classList.toggle('phase-night', isPM);
 
   const btnAM = document.getElementById('phaseBtnAM');
   const btnPM = document.getElementById('phaseBtnPM');
@@ -866,7 +877,7 @@ function createLiquidSlider(opts) {
       targetX = maxTravel;
       spawnDroplets(pad + thumbW * 0.5 + maxTravel, h, 10, true);
       haptic('success');
-      playWaterSound(true);
+      if (ritualSoundEnabled) playWaterSound(true);
       ensureAnim();
       setTimeout(() => {
         if (opts.onComplete) opts.onComplete();
@@ -984,6 +995,13 @@ function renderRitualStep() {
   document.getElementById('ritualProdSub').textContent = p.sub;
   document.getElementById('ritualSkipBtn').style.visibility = 'visible';
 
+  const stageEl = document.getElementById('ritualVisualStage');
+  if (stageEl) {
+    stageEl.style.setProperty('--step-glow', p.color || '#2AA89B');
+    stageEl.classList.remove('step-morph-in', 'is-absorbing-glow');
+    void stageEl.offsetWidth;
+    stageEl.classList.add('step-morph-in');
+  }
   loadRitualAnimation(p.shape);
 
   ritualSecondsLeft = 60;
@@ -1006,6 +1024,8 @@ function startPostApplyTimer() {
   currentStepApplied = true;
   ritualCompletedIds.push(p.id);
   if (window.RitualAnimator && window.RitualAnimator.setApplying) window.RitualAnimator.setApplying(true);
+  const stageEl = document.getElementById('ritualVisualStage');
+  if (stageEl) stageEl.classList.add('is-absorbing-glow');
 
   // Strict Absorption Mode: Hide swipe track & skip, show centered Absorbing pill
   document.getElementById('swipeTrack').style.display = 'none';
@@ -1466,7 +1486,11 @@ function renderCalendar() {
     const key = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     const st = getDayStatus(key);
     if (st === 'green') { full++; active++; tracked++; } else if (st === 'yellow') { active++; tracked++; } else if (st === 'red') tracked++;
-    html += `<div class="cal-tile ${st !== 'neutral' ? 'status-' + st : ''} ${key === todayKey ? 'today' : ''}" onclick="openDaySheet('${key}')">${d}</div>`;
+    const ph = getDayPhases(key);
+    const phaseDots = ph.any
+      ? `<div class="cal-phase-dots"><span class="cal-pdot am ${ph.am ? 'on' : ''}"></span><span class="cal-pdot pm ${ph.pm ? 'on' : ''}"></span></div>`
+      : '';
+    html += `<div class="cal-tile ${st !== 'neutral' ? 'status-' + st : ''} ${key === todayKey ? 'today' : ''}" onclick="openDaySheet('${key}')"><span>${d}</span>${phaseDots}</div>`;
   }
   document.getElementById('calGrid').innerHTML = html;
   document.getElementById('statFullDays').textContent = full;
@@ -1516,6 +1540,7 @@ function loadNativePhotos() {
   document.getElementById('photoCountSub').textContent = `${mirrorPhotos.length} saved photo${mirrorPhotos.length === 1 ? '' : 's'}`;
   document.getElementById('mirrorEmptyState').style.display = mirrorPhotos.length ? 'none' : 'block';
   document.getElementById('mirrorGalleryGrid').innerHTML = mirrorPhotos.map((p, i) => `<div class="mirror-photo-card" onclick="inspectMirrorPhoto(${i})"><img src="${p.url}" alt="" /><div class="mirror-photo-date">Day ${i+1} • ${p.label}</div></div>`).join('');
+  renderMirrorCompare();
 }
 function inspectMirrorPhoto(i) {
   const p = mirrorPhotos[i]; if (!p) return;
@@ -1648,3 +1673,48 @@ renderShelf();
 renderCalendar();
 renderSettings();
 loadNativePhotos();
+
+/* =========================================================
+   10. V16 LUXURY UPGRADES: SOUNDSCAPE TOGGLE & MIRROR COMPARE
+   ========================================================= */
+let ritualSoundEnabled = true;
+
+function toggleRitualSound() {
+  ritualSoundEnabled = !ritualSoundEnabled;
+  haptic('light');
+  const onIcon = document.getElementById('ritualSoundIconOn');
+  const offIcon = document.getElementById('ritualSoundIconOff');
+  const btn = document.getElementById('ritualSoundBtn');
+  if (onIcon) onIcon.style.display = ritualSoundEnabled ? 'block' : 'none';
+  if (offIcon) offIcon.style.display = ritualSoundEnabled ? 'none' : 'block';
+  if (btn) btn.classList.toggle('muted', !ritualSoundEnabled);
+  showToast(ritualSoundEnabled ? 'Chime On' : 'Chime Muted', ritualSoundEnabled ? 'Soft chime will play at 00:00.' : 'Ritual timer will finish silently.');
+}
+
+function renderMirrorCompare() {
+  const card = document.getElementById('mirrorCompareCard');
+  if (!card) return;
+  if (!mirrorPhotos || mirrorPhotos.length < 2) {
+    card.style.display = 'none';
+    return;
+  }
+  const first = mirrorPhotos[0];
+  const latest = mirrorPhotos[mirrorPhotos.length - 1];
+  document.getElementById('compareBeforeImg').src = first.url;
+  document.getElementById('compareAfterImg').src = latest.url;
+  document.getElementById('compareBeforeTag').textContent = `Day 1`;
+  document.getElementById('compareAfterTag').textContent = `Day ${mirrorPhotos.length}`;
+  document.getElementById('mirrorCompareMeta').textContent = `${first.label || 'Day 1'} → ${latest.label || 'Latest'}`;
+  card.style.display = 'block';
+  updateCompareSlider(50);
+}
+
+function updateCompareSlider(val) {
+  const pct = Math.min(95, Math.max(5, Number(val) || 50));
+  const clip = document.getElementById('compareBeforeClip');
+  const div = document.getElementById('compareDivider');
+  const range = document.getElementById('compareRange');
+  if (clip) clip.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+  if (div) div.style.left = `${pct}%`;
+  if (range && Number(range.value) !== pct) range.value = pct;
+}
