@@ -1,18 +1,17 @@
 /* =========================================================
-   LUMIÈRE V10 — 3D VIDEO RITUAL ENGINE
-   - Opens on still bare-face portrait (zero motion until Slide to Apply)
-   - Pre-caches MP4 via Blob URL for instant WebView playback
-   - Cleanser (pump): seamless 60s dual-deck crossfade loop
-   - Serum / Moisturizer / Sunscreen: plays once and holds final still frame
+   LUMIÈRE V13 — 3D VIDEO RITUAL ENGINE
+   - Shows the paused FIRST FRAME of each step's own video before Slide to Apply
+   - Loops ALL 4 steps (Cleanser, Serum, Moisturizer, Sunscreen) continuously
+     until the countdown timer ends, with seamless dual-deck crossfade + fallback
    ========================================================= */
 (function () {
   'use strict';
 
   const RITUAL_VIDEOS = {
-    pump:    { video: 'animations/cleanser.mp4',    poster: 'illustrations/cleanser_clean.jpg', mode: 'loop' },
-    dropper: { video: 'animations/serum.mp4',       poster: 'illustrations/cleanser_clean.jpg', mode: 'once' },
-    jar:     { video: 'animations/moisturizer.mp4', poster: 'illustrations/cleanser_clean.jpg', mode: 'once' },
-    tube:    { video: 'animations/sunscreen.mp4',   poster: 'illustrations/cleanser_clean.jpg', mode: 'once' }
+    pump:    'animations/cleanser.mp4',
+    dropper: 'animations/serum.mp4',
+    jar:     'animations/moisturizer.mp4',
+    tube:    'animations/sunscreen.mp4'
   };
 
   const blobCache = {};
@@ -30,8 +29,6 @@
 
   function resetDecks() {
     clearTimers();
-    const imgEl = document.getElementById('ritualArtImg');
-    if (imgEl) imgEl.classList.remove('hidden-poster');
     ['ritualArtVideoA', 'ritualArtVideoB'].forEach(id => {
       const v = document.getElementById(id);
       if (v) {
@@ -43,12 +40,17 @@
     });
   }
 
-  function waitCanPlay(v) {
+  function waitFirstFrame(v) {
     return new Promise(resolve => {
       if (v.readyState >= 2) { resolve(); return; }
-      const done = () => { v.removeEventListener('canplay', done); resolve(); };
+      const done = () => {
+        v.removeEventListener('loadeddata', done);
+        v.removeEventListener('canplay', done);
+        resolve();
+      };
+      v.addEventListener('loadeddata', done);
       v.addEventListener('canplay', done);
-      setTimeout(resolve, 1800);
+      setTimeout(resolve, 2000);
     });
   }
 
@@ -59,28 +61,24 @@
     currentReady = false;
     pendingPlay = false;
 
-    const media = RITUAL_VIDEOS[currentShape] || RITUAL_VIDEOS.pump;
-    const imgEl = document.getElementById('ritualArtImg');
+    const videoPath = RITUAL_VIDEOS[currentShape] || RITUAL_VIDEOS.pump;
     const vidA = document.getElementById('ritualArtVideoA');
     const vidB = document.getElementById('ritualArtVideoB');
-
-    if (imgEl) imgEl.src = media.poster;
     if (!vidA || !vidB) return;
 
     try {
-      let blobUrl = blobCache[media.video];
+      let blobUrl = blobCache[videoPath];
       if (!blobUrl) {
-        const resp = await fetch(media.video);
+        const resp = await fetch(videoPath);
         if (!resp.ok) return;
         const blob = await resp.blob();
         if (!blob || blob.size < 1024) return;
         blobUrl = URL.createObjectURL(blob);
-        blobCache[media.video] = blobUrl;
+        blobCache[videoPath] = blobUrl;
       }
       if (token !== requestToken) return;
 
-      const decks = media.mode === 'loop' ? [vidA, vidB] : [vidA];
-      decks.forEach(v => {
+      [vidA, vidB].forEach(v => {
         v.muted = true;
         v.loop = false;
         v.playsInline = true;
@@ -88,60 +86,55 @@
         v.load();
       });
 
-      await Promise.all(decks.map(waitCanPlay));
+      await Promise.all([waitFirstFrame(vidA), waitFirstFrame(vidB)]);
       if (token !== requestToken) return;
 
-      decks.forEach(v => {
-        try { v.currentTime = 0; } catch (e) {}
-      });
+      // Seek to first visible frame and display vidA paused as the step's preview
+      try { vidA.currentTime = 0.04; } catch (e) {}
+      try { vidB.currentTime = 0.04; } catch (e) {}
+
+      vidA.className = 'ritual-art-video over';
+      vidB.className = 'ritual-art-video hidden-deck';
 
       currentReady = true;
       if (pendingPlay) {
-        beginPlayback(token);
+        beginLoopPlayback(token);
       }
     } catch (e) {
-      // Keeps still bare portrait visible gracefully if clip is missing
+      // Keep clean mint stage if clip cannot be loaded
     }
   }
 
-  function beginPlayback(token) {
+  function beginLoopPlayback(token) {
     if (token !== requestToken) return;
-    const media = RITUAL_VIDEOS[currentShape] || RITUAL_VIDEOS.pump;
     const vidA = document.getElementById('ritualArtVideoA');
     const vidB = document.getElementById('ritualArtVideoB');
     if (!vidA || !vidB) return;
 
+    clearTimers();
+
+    const dur = (vidA.duration && isFinite(vidA.duration) && vidA.duration > 1.0) ? vidA.duration : 8.0;
+    const fadeDur = Math.min(0.36, Math.max(0.20, dur * 0.06));
+    const loopStart = 0.04;
+
     try { vidA.currentTime = 0; } catch (e) {}
+    try { vidB.currentTime = loopStart; } catch (e) {}
+
     vidA.className = 'ritual-art-video over';
     vidB.className = 'ritual-art-video hidden-deck';
 
-    if (media.mode === 'once') {
-      // Serum, Moisturizer, Sunscreen: play once cleanly, hold final still frame when finished
-      vidA.loop = false;
-      vidA.onended = () => {
+    // Safety fallback: if a deck ever hits ended before crossfade triggers, immediately replay
+    const attachEndedFallback = (v) => {
+      v.onended = () => {
         if (token !== requestToken) return;
-        try { vidA.pause(); } catch (e) {}
-        vidA.className = 'ritual-art-video over';
+        try { v.currentTime = 0; } catch (e) {}
+        v.play().catch(() => {});
       };
-      vidA.play().then(() => {
-        if (token !== requestToken) return;
-        const imgEl = document.getElementById('ritualArtImg');
-        if (imgEl) imgEl.classList.add('hidden-poster');
-      }).catch(() => {});
-      return;
-    }
+    };
+    attachEndedFallback(vidA);
+    attachEndedFallback(vidB);
 
-    // Cleanser: 60s continuous dual-deck optical crossfade loop
-    const dur = (vidA.duration && isFinite(vidA.duration) && vidA.duration > 1.2) ? vidA.duration : 8.0;
-    const fadeDur = Math.min(0.42, Math.max(0.24, dur * 0.08));
-    const loopStart = 0.08;
-
-    try { vidB.currentTime = loopStart; } catch (e) {}
-    vidA.play().then(() => {
-      if (token !== requestToken) return;
-      const imgEl = document.getElementById('ritualArtImg');
-      if (imgEl) imgEl.classList.add('hidden-poster');
-    }).catch(() => {});
+    vidA.play().catch(() => {});
 
     let active = vidA;
     let standby = vidB;
@@ -149,7 +142,7 @@
 
     function monitorLoop() {
       if (token !== requestToken) return;
-      const d = (active.duration && isFinite(active.duration)) ? active.duration : dur;
+      const d = (active.duration && isFinite(active.duration) && active.duration > 1.0) ? active.duration : dur;
       if (!swapping && active.currentTime >= (d - fadeDur - 0.06)) {
         swapping = true;
         if (Math.abs(standby.currentTime - loopStart) > 0.15) {
@@ -174,7 +167,7 @@
             active = standby;
             standby = prev;
             swapping = false;
-          }, 400);
+          }, 340);
         }).catch(() => {
           swapping = false;
         });
@@ -193,7 +186,7 @@
       if (!flag) return;
       pendingPlay = true;
       if (currentReady) {
-        beginPlayback(requestToken);
+        beginLoopPlayback(requestToken);
       }
     },
     stop() {
