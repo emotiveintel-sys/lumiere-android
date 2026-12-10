@@ -2346,179 +2346,405 @@
   }
 
   /* =========================================================
-     V16: LIQUID GLASS POLISH, AMBIENT PHASE, RITUAL GLOW, COMPARE SLIDER
+     V16: GRADUAL CIRCADIAN THEME, DUAL-ROW WEEK, CAROUSEL HERO,
+          WRITTEN HISTORY, EMPTYING SHELF, MIRROR STUDIO & COLLAPSING WIN SCREEN
      ========================================================= */
   body {
-    transition: background-color 0.45s ease;
+    background: var(--bg) !important;
+    color: var(--ink) !important;
+    transition: background-color 1.2s ease, color 0.8s ease;
   }
-  body.phase-night {
-    background: #EEF3F8 !important;
+  .liquid-slider {
+    touch-action: none !important;
   }
-
-  /* Editorial serif pairing for luxury hero moments */
-  .editorial-display,
-  .hero-day-title,
-  .complete-congrats {
-    font-family: Georgia, 'Times New Roman', serif !important;
-    letter-spacing: -0.3px !important;
+  .ritual-art-img {
+    display: none !important;
   }
 
-  /* Home Header Greeting + Live Streak Pill */
-  .home-header-v16 {
-    display: flex !important;
-    align-items: flex-end !important;
-    justify-content: space-between !important;
-    gap: 12px;
+  /* ---- Dual-Phase Week Card (Day Row + Night Row) ---- */
+  .week-card {
+    background: linear-gradient(145deg, rgba(255, 253, 248, 0.92) 0%, rgba(242, 249, 245, 0.92) 100%) !important;
+    transition: background 0.8s ease, border-color 0.8s ease;
   }
-  .home-greeting-kicker {
+  body.is-night-clock .week-card {
+    background: linear-gradient(145deg, rgba(236, 243, 252, 0.95) 0%, rgba(226, 236, 249, 0.95) 100%) !important;
+    border-color: rgba(30, 58, 95, 0.14) !important;
+  }
+  .week-phase-block {
+    opacity: 0.62;
+    transition: opacity 0.3s ease;
+  }
+  .week-phase-block.active-phase-row {
+    opacity: 1;
+  }
+  .week-phase-label {
     font-size: 11px;
     font-weight: 800;
-    letter-spacing: 0.9px;
-    text-transform: uppercase;
-    color: #0F766E;
-    margin-bottom: 2px;
+    letter-spacing: 0.5px;
+    color: var(--ink-2);
+    margin-bottom: 6px;
   }
-  body.phase-night .home-greeting-kicker {
-    color: #2B6CB0;
+  .week-phase-divider {
+    height: 1px;
+    background: rgba(15, 23, 42, 0.07);
+    margin: 10px 0;
   }
-  .home-streak-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 12px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.86);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(15, 23, 42, 0.06);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px rgba(15, 23, 42, 0.05);
-    font-size: 12px;
-    font-weight: 700;
-    color: #0F291E;
-    cursor: pointer;
-    flex-shrink: 0;
+  .day-col.is-selected .day-circle {
+    border-color: #0F291E !important;
+    box-shadow: 0 0 0 3px rgba(15, 41, 30, 0.14);
+    transform: scale(1.06);
   }
-  .streak-dot-glow {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #16A34A;
-    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+  body.is-night-clock .day-col.is-selected .day-circle {
+    border-color: #1D4ED8 !important;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16);
+  }
+  .day-col.is-done-night .day-circle {
+    background: #1E3A5F;
+    color: #E0F2FE;
+    border-color: #1E3A5F;
   }
 
-  /* Specular Liquid Glass Surface Highlights & Ambient Shadows */
-  .week-card,
-  .water-home-card,
-  .feedback-card,
-  .glow-capture-card,
-  .infused-summary-card,
-  .mirror-compare-card {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 10px 28px rgba(15, 23, 42, 0.055) !important;
+  /* ---- Sideways Scrollable Multi-Day Hero Carousel ---- */
+  .hero-carousel-wrap {
+    margin: 0 -16px 6px;
   }
-  .bottom-nav {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 12px 32px rgba(15, 23, 42, 0.11) !important;
+  .hero-carousel {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 16px 8px;
+    scrollbar-width: none;
   }
-
-  /* Spring-Physics Press States */
-  .week-card,
-  .water-home-card,
-  .emoji-btn,
-  .home-streak-chip,
-  .glow-cap-btn,
-  .v-vessel-card {
-    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease !important;
+  .hero-carousel::-webkit-scrollbar { display: none; }
+  .hero-slide-card {
+    flex: 0 0 calc(100% - 8px);
+    margin-bottom: 0 !important;
+    scroll-snap-align: center;
+    height: 304px !important;
   }
-  .week-card:active,
-  .water-home-card:active,
-  .emoji-btn:active,
-  .home-streak-chip:active,
-  .glow-cap-btn:active,
-  .v-vessel-card:active {
-    transform: scale(0.975);
+  .hero-img.night-img-grade {
+    filter: brightness(0.46) saturate(0.75) hue-rotate(178deg);
   }
-
-  /* Active Ritual: Sound Toggle, Ambient Halo Glow & Step Morph */
-  .ritual-top-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+  .hero-done-tint {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(155deg, rgba(16, 185, 129, 0.42) 0%, rgba(5, 150, 105, 0.62) 100%);
+    z-index: 1;
+    pointer-events: none;
   }
-  .ritual-sound-btn {
-    width: 34px;
-    height: 34px;
-    border-radius: 999px;
-    border: 1px solid rgba(15, 23, 42, 0.08);
-    background: rgba(255, 255, 255, 0.85);
-    color: #0F766E;
-    display: inline-flex;
+  .hero-slide-card .hero-content {
+    z-index: 2;
+  }
+  .hero-win-center {
+    display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
+    gap: 10px;
+    margin: auto 0;
   }
-  .ritual-sound-btn.muted {
-    color: #94A3B8;
-    background: rgba(241, 245, 249, 0.9);
-  }
-  .ritual-visual-stage {
-    --step-glow: #2AA89B;
-    transition: box-shadow 0.55s ease, transform 0.28s ease !important;
-    box-shadow: 0 12px 32px -6px color-mix(in srgb, var(--step-glow) 30%, transparent), 0 8px 24px rgba(15, 23, 42, 0.06) !important;
-  }
-  .ritual-visual-stage.is-absorbing-glow {
-    animation: ritualHaloPulse 3.2s ease-in-out infinite;
-  }
-  @keyframes ritualHaloPulse {
-    0%, 100% {
-      box-shadow: 0 12px 30px -4px color-mix(in srgb, var(--step-glow) 28%, transparent), 0 8px 24px rgba(15, 23, 42, 0.06);
-    }
-    50% {
-      box-shadow: 0 16px 42px -2px color-mix(in srgb, var(--step-glow) 46%, transparent), 0 10px 28px rgba(15, 23, 42, 0.08);
-    }
-  }
-  .ritual-visual-stage.step-morph-in {
-    animation: ritualStepMorph 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  @keyframes ritualStepMorph {
-    from { opacity: 0.72; transform: scale(0.97); }
-    to   { opacity: 1; transform: scale(1); }
-  }
-
-  /* History Calendar: Split Day (AM) & Night (PM) Dots */
-  .cal-tile {
-    position: relative;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .cal-phase-dots {
+  .hero-win-circle {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.94);
+    color: #059669;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    height: 5px;
+    box-shadow: 0 12px 28px rgba(5, 150, 105, 0.34), 0 0 0 8px rgba(255, 255, 255, 0.22);
   }
-  .cal-pdot {
-    width: 4.5px;
-    height: 4.5px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.32);
+  .hero-win-circle.animate-win {
+    animation: heroWinPop 0.65s cubic-bezier(0.22, 1.3, 0.36, 1) forwards;
   }
-  .cal-pdot.am.on {
-    background: #FEF08A;
-    box-shadow: 0 0 4px rgba(254, 240, 138, 0.8);
+  @keyframes heroWinPop {
+    0%   { transform: scale(0.35); opacity: 0; }
+    65%  { transform: scale(1.12); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
   }
-  .cal-pdot.pm.on {
-    background: #BAE6FD;
-    box-shadow: 0 0 4px rgba(186, 230, 253, 0.8);
+  .hero-win-label {
+    font-size: 18px;
+    font-weight: 800;
+    color: #FFFFFF;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  }
+  .hero-done-footer {
+    display: flex;
+    justify-content: center;
+  }
+  .hero-repeat-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .hero-repeat-btn:active { transform: scale(0.96); }
+
+  /* ---- Drink Water Section Heading ---- */
+  .home-section-heading {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: -0.2px;
+    margin: 14px 4px 10px;
   }
 
-  /* Mirror Tab: Before & After Interactive Comparison Card */
+  /* ---- History Tab: Written Weekly History Cards ---- */
+  .history-weekly-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 14px;
+    padding-bottom: 24px;
+  }
+  .hw-week-card {
+    background: var(--surface);
+    border-radius: 22px;
+    padding: 16px;
+    border: 1px solid rgba(15, 23, 42, 0.05);
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+  }
+  .hw-week-head {
+    margin-bottom: 12px;
+  }
+  .hw-week-range {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .hw-week-sub {
+    font-size: 12px;
+    color: var(--ink-3);
+    margin-top: 2px;
+  }
+  .hw-date-group.has-divider {
+    border-top: 1px solid rgba(15, 23, 42, 0.08);
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+  .hw-entry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+  }
+  .hw-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .hw-thumb.am {
+    background: #FEF3C7;
+    color: #D97706;
+  }
+  .hw-thumb.pm {
+    background: #E0F2FE;
+    color: #0369A1;
+  }
+  .hw-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .hw-date-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+  .hw-phase-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .hw-phase-pill.am { background: #FEF3C7; color: #B45309; }
+  .hw-phase-pill.pm { background: #E0F2FE; color: #0369A1; }
+  .hw-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 2px 0;
+  }
+  .hw-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--ink-2);
+    font-weight: 600;
+  }
+
+  /* ---- Shelf Tab: Est. Date Pill & Full-Screen Craft Vessel ---- */
+  .bottle-est-pill {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(15, 118, 110, 0.10);
+    color: #0F766E;
+  }
+  .bottle-est-pill.empty {
+    background: #FEE2E2;
+    color: #DC2626;
+  }
+  .craft-screen {
+    background: var(--bg) !important;
+  }
+  .craft-preview-stage {
+    position: relative;
+    margin: 6px 16px 14px;
+    padding: 22px 16px 16px;
+    border-radius: 26px;
+    background: var(--surface);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .craft-preview-glow {
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    pointer-events: none;
+    transition: background 0.3s ease;
+  }
+  .craft-bottle-wrap {
+    width: 112px;
+    height: 156px;
+    position: relative;
+    z-index: 2;
+  }
+  .craft-preview-caption {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-3);
+    margin-top: 8px;
+    position: relative;
+    z-index: 2;
+  }
+  .craft-form-card {
+    margin: 0 16px 28px;
+    padding: 18px;
+    border-radius: 24px;
+    background: var(--surface);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+  }
+  .craft-shape-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .craft-shape-btn {
+    padding: 9px 4px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(15, 23, 42, 0.08);
+    background: var(--surface-soft);
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .craft-shape-btn.active {
+    background: #E6F7F4;
+    border-color: #2AA89B;
+    color: #0F766E;
+  }
+
+  /* ---- Mirror Tab: Skin Mirror Studio + Before/After Slider ---- */
+  .mirror-studio-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 18px;
+    border-radius: 24px;
+    margin-bottom: 14px;
+    background: linear-gradient(135deg, #0F291E 0%, #1F635B 100%);
+    color: #FFFFFF;
+    box-shadow: 0 12px 28px rgba(15, 41, 30, 0.16);
+  }
+  .mirror-studio-kicker {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #A7F3D0;
+    margin-bottom: 4px;
+  }
+  .mirror-studio-title {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  .mirror-studio-sub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.8);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .mirror-studio-cam {
+    width: 50px;
+    height: 50px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(10px);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .mirror-empty-card {
+    background: var(--surface);
+    border-radius: 22px;
+    padding: 32px 20px;
+    text-align: center;
+    border: 1px solid rgba(15, 23, 42, 0.05);
+  }
+  .mirror-empty-ico {
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    background: #E6F7F4;
+    color: #0F766E;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 12px;
+  }
   .mirror-compare-card {
-    background: #FFFFFF;
+    background: var(--surface);
     border-radius: 22px;
     padding: 14px;
     margin-bottom: 16px;
     border: 1px solid rgba(15, 23, 42, 0.05);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
   }
   .mirror-compare-head {
     display: flex;
@@ -2529,11 +2755,11 @@
   .mirror-compare-title {
     font-size: 16px;
     font-weight: 800;
-    color: #0F172A;
+    color: var(--ink);
     margin-top: 2px;
   }
   .mirror-compare-meta {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     color: #0F766E;
     background: #E6F7F4;
@@ -2583,7 +2809,7 @@
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(255, 255, 255, 0.95);
     color: #0F172A;
     display: flex;
     align-items: center;
@@ -2596,8 +2822,6 @@
     padding: 4px 9px;
     border-radius: 999px;
     background: rgba(15, 23, 42, 0.56);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
     color: #FFFFFF;
     font-size: 11px;
     font-weight: 700;
@@ -2616,592 +2840,249 @@
     z-index: 5;
   }
 
-  /* =========================================================
-     V16 SYSTEM-LEVEL DUAL-PHASE ARCHITECTURE (HERO TILES, SPLIT RINGS, SHELF TAGS)
-     ========================================================= */
-  .hero-card {
-    height: 324px !important;
+  /* ---- Completion Screen: Winning Half-Screen -> 25vh Collapsing Header ---- */
+  .complete-screen.open {
+    animation: completeWinReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
-  .hero-arc-badge {
-    padding: 5px 11px;
-    border-radius: 999px;
-    background: rgba(15, 23, 42, 0.36);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    color: #FFFFFF;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.2px;
-    flex-shrink: 0;
+  @keyframes completeWinReveal {
+    from { opacity: 0; transform: translateY(24px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
   }
-  .hero-arc-badge.all-done {
-    background: rgba(22, 163, 74, 0.85);
-    border-color: rgba(255, 255, 255, 0.35);
-  }
-  .hero-bottom-stack {
-    display: flex;
+  .complete-banner {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 48vh;
+    z-index: 12;
+    display: flex !important;
     flex-direction: column;
-    gap: 10px;
-  }
-  .hero-day-sub {
-    margin-bottom: 0 !important;
-  }
-
-  /* Dual-Phase Frosted Glass Tiles inside Hero Card */
-  .hero-phase-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .hero-phase-tile {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 10px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.16);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    color: #FFFFFF;
-    text-align: left;
-    cursor: pointer;
-    transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    -webkit-tap-highlight-color: transparent;
-  }
-  .hero-phase-tile.active {
-    background: rgba(255, 255, 255, 0.92);
-    color: #0F291E;
-    border-color: rgba(255, 255, 255, 0.96);
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
-    transform: translateY(-1px);
-  }
-  .hero-card.night-mode .hero-phase-tile.active {
-    background: rgba(15, 23, 42, 0.86);
-    color: #F0F9FF;
-    border-color: rgba(125, 211, 252, 0.42);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
-  }
-  .hp-icon-wrap {
-    width: 28px;
-    height: 28px;
-    border-radius: 10px;
-    display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
-  }
-  .hp-icon-wrap.am {
-    background: rgba(251, 191, 36, 0.24);
-    color: #FDE68A;
-  }
-  .hero-phase-tile.active .hp-icon-wrap.am {
-    background: #FEF3C7;
-    color: #D97706;
-  }
-  .hp-icon-wrap.pm {
-    background: rgba(125, 211, 252, 0.22);
-    color: #BAE6FD;
-  }
-  .hero-phase-tile.active .hp-icon-wrap.pm {
-    background: rgba(56, 189, 248, 0.20);
-    color: #7DD3FC;
-  }
-  .hp-meta {
-    flex: 1;
-    min-width: 0;
-  }
-  .hp-name {
-    font-size: 12.5px;
-    font-weight: 800;
-    line-height: 1.15;
-  }
-  .hp-status {
-    font-size: 10.5px;
-    opacity: 0.78;
-    margin-top: 2px;
-    white-space: nowrap;
+    padding: calc(var(--safe-top, 18px) + 12px) 20px 26px !important;
+    background: linear-gradient(155deg, #0D3B36 0%, #1F7A70 52%, #3BB2A4 100%) !important;
     overflow: hidden;
-    text-overflow: ellipsis;
+    transition: height 0.06s linear;
   }
-  .hp-check {
-    width: 18px;
-    height: 18px;
+  .complete-win-badge {
+    width: 66px;
+    height: 66px;
     border-radius: 50%;
-    border: 1.5px solid currentColor;
-    opacity: 0.32;
+    background: rgba(255, 255, 255, 0.96);
+    color: #0F766E;
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
+    margin-bottom: 14px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2), 0 0 0 10px rgba(255, 255, 255, 0.18);
+    animation: heroWinPop 0.65s cubic-bezier(0.22, 1.3, 0.36, 1);
+    transition: transform 0.2s ease, width 0.2s ease, height 0.2s ease;
   }
-  .hero-phase-tile.done .hp-check {
-    background: #16A34A;
-    border-color: #16A34A;
-    color: #FFFFFF;
-    opacity: 1;
+  .complete-banner.is-compact .complete-win-badge {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 8px;
   }
-
-  /* Split AM / PM Dual-Arc Rings on Weekly Progress Circles */
-  .day-col.is-half-am .day-circle {
-    background:
-      radial-gradient(closest-side, #FFFFFF 76%, transparent 77%),
-      conic-gradient(#16A34A 0deg 180deg, rgba(22, 163, 74, 0.14) 180deg 360deg);
-    border: none !important;
-    color: #0F766E;
-    font-weight: 800;
+  .complete-congrats {
+    font-size: 28px !important;
+    font-weight: 800 !important;
+    color: #FFFFFF !important;
+    margin-bottom: 4px !important;
+    transition: font-size 0.2s ease;
   }
-  .day-col.is-half-pm .day-circle {
-    background:
-      radial-gradient(closest-side, #FFFFFF 76%, transparent 77%),
-      conic-gradient(rgba(14, 165, 233, 0.16) 0deg 180deg, #0284C7 180deg 360deg);
-    border: none !important;
-    color: #0369A1;
-    font-weight: 800;
+  .complete-banner.is-compact .complete-congrats {
+    font-size: 22px !important;
   }
-
-  /* Night Mode Atmosphere on Active Ritual Screen */
-  .ritual-screen.night-mode {
-    background: linear-gradient(180deg, #EFF5FA 0%, #E7F0F7 100%) !important;
+  .complete-banner-sub {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.84);
+    font-weight: 600;
+    transition: opacity 0.2s ease;
   }
-  .ritual-screen.night-mode .ritual-step-pill {
-    background: rgba(15, 23, 42, 0.08) !important;
-    color: #1E3A5F !important;
-  }
-
-  /* Completion Screen 2-Phase Daily Arc */
-  .complete-daily-arc {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 12px;
-    padding: 8px 14px;
-    border-radius: 16px;
-    background: #FFFFFF;
-    border: 1px solid rgba(15, 23, 42, 0.05);
-  }
-  .arc-node {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #94A3B8;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .arc-node.done {
-    color: #0F766E;
-  }
-  .arc-connector {
-    flex: 1;
-    max-width: 72px;
-    height: 4px;
-    border-radius: 999px;
-    background: #E2E8F0;
+  .complete-banner.is-compact .complete-banner-sub {
+    opacity: 0;
+    height: 0;
     overflow: hidden;
   }
-  .arc-connector-fill {
-    height: 100%;
-    width: 0%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #2AA89B, #0284C7);
-    transition: width 0.5s ease;
-  }
-
-  /* Shelf Bottle Phase Tag & Inspector Schedule Buttons */
-  .bottle-phase-tag {
+  .complete-confetti {
     position: absolute;
-    top: 10px;
-    left: 10px;
-    padding: 3px 7px;
-    border-radius: 999px;
-    font-size: 9.5px;
-    font-weight: 800;
-    letter-spacing: 0.4px;
-    background: rgba(15, 118, 110, 0.10);
-    color: #0F766E;
-    z-index: 2;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
   }
-  .bottle-phase-tag.am {
-    background: rgba(245, 158, 11, 0.14);
-    color: #B45309;
+  .confetti-dot {
+    position: absolute;
+    top: -10px;
+    border-radius: 50%;
+    opacity: 0.9;
+    animation: confettiFall 2s ease-out forwards;
   }
-  .bottle-phase-tag.pm {
-    background: rgba(2, 132, 199, 0.14);
-    color: #0369A1;
+  @keyframes confettiFall {
+    0%   { transform: translateY(0) scale(0.6); opacity: 0; }
+    20%  { opacity: 1; }
+    100% { transform: translateY(260px) scale(1.1); opacity: 0; }
   }
-  .routine-seg-btn {
-    padding: 10px 8px;
-    border-radius: 12px;
-    border: 1.5px solid rgba(15, 23, 42, 0.08);
-    background: #F8FAFC;
-    color: #475569;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .routine-seg-btn.active {
-    background: #E6F7F4;
-    border-color: #2AA89B;
-    color: #0F766E;
-  }
-
-  /* =========================================================
-     V17: STAND-OUT TOP DUAL-SYSTEM ARCHITECTURE (SOLAR DAY & LUNAR NIGHT)
-     ========================================================= */
-  .liquid-slider {
-    touch-action: none !important;
-  }
-
-  .dual-sys-wrap {
-    margin: 0 -16px 16px;
-  }
-  .dual-sys-deck {
-    display: flex;
-    gap: 12px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    padding: 4px 16px 10px;
-    scrollbar-width: none;
-  }
-  .dual-sys-deck::-webkit-scrollbar { display: none; }
-
-  .sys-card {
+  .complete-scroll-area {
     position: relative;
-    flex: 0 0 88%;
-    min-height: 332px;
-    border-radius: 28px;
-    overflow: hidden;
-    scroll-snap-align: center;
-    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.42);
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    z-index: 15;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 108px;
+    background: transparent !important;
   }
-  .sys-card.sys-day {
-    background: linear-gradient(150deg, #1E4D49 0%, #2AA89B 100%);
-  }
-  .sys-card.sys-night {
-    background: linear-gradient(155deg, #070E1F 0%, #112240 58%, #1C355E 100%);
-    border-color: rgba(125, 211, 252, 0.22);
-    box-shadow: 0 18px 40px rgba(7, 14, 31, 0.34);
-  }
-  .sys-bg-img {
-    position: absolute;
-    inset: 0;
+  .complete-scroll-spacer {
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 22%;
-  }
-  .sys-bg-img.night-filter {
-    filter: brightness(0.42) saturate(0.72) hue-rotate(175deg);
-  }
-  .sys-scrim.day-scrim {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgba(15, 41, 30, 0.14) 0%, rgba(15, 41, 30, 0.28) 44%, rgba(11, 32, 27, 0.84) 100%);
-  }
-  .sys-scrim.night-scrim {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgba(7, 14, 31, 0.42) 0%, rgba(13, 27, 52, 0.62) 48%, rgba(7, 14, 31, 0.92) 100%);
-  }
-  .sys-lunar-glow {
-    position: absolute;
-    top: -40px;
-    right: -30px;
-    width: 170px;
-    height: 170px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(125, 211, 252, 0.28) 0%, rgba(56, 189, 248, 0) 70%);
     pointer-events: none;
   }
-
-  .sys-card-inner {
+  .complete-body {
     position: relative;
-    z-index: 2;
-    height: 100%;
-    min-height: 332px;
-    padding: 18px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 12px;
+    z-index: 16;
+    background: var(--bg) !important;
+    border-radius: 28px 28px 0 0 !important;
+    margin-top: 0 !important;
+    box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.12);
+    min-height: 75vh;
   }
-  .sys-top-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+
+  /* =========================================================
+     V17: ONE-BY-ONE HERO SCROLL, PREVIEW MODE (NO BLUR),
+          SPLIT ADD-PRODUCT SCREEN & LOCKED 25% END HEADER
+     ========================================================= */
+
+  /* 1. Strict One-by-One Hero Card Scroll Resistance */
+  .hero-slide-card {
+    scroll-snap-stop: always !important;
   }
-  .sys-identity-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 11px;
+  .hero-view-day-btn {
+    width: 100%;
+    height: 54px;
     border-radius: 999px;
-    font-size: 10.5px;
-    font-weight: 800;
-    letter-spacing: 0.7px;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-  }
-  .sys-identity-pill.day {
-    background: rgba(255, 255, 255, 0.92);
-    color: #0F291E;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  }
-  .sys-identity-pill.night {
-    background: rgba(15, 23, 42, 0.68);
-    color: #BAE6FD;
-    border: 1px solid rgba(125, 211, 252, 0.28);
-  }
-  .sys-streak-badge {
-    padding: 5px 10px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-  }
-  .sys-streak-badge.day {
-    background: rgba(15, 41, 30, 0.44);
-    color: #ECFDF5;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-  }
-  .sys-streak-badge.night {
-    background: rgba(56, 189, 248, 0.16);
-    color: #E0F2FE;
-    border: 1px solid rgba(125, 211, 252, 0.28);
-  }
-  .sys-card.is-completed .sys-streak-badge {
-    background: rgba(22, 163, 74, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    background: rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     color: #FFFFFF;
-    border-color: rgba(255, 255, 255, 0.35);
-  }
-
-  .sys-mid-block {
-    margin-top: auto;
-  }
-  .sys-kicker {
-    font-size: 10.5px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    color: #A7F3D0;
-    margin-bottom: 3px;
-  }
-  .sys-kicker.night {
-    color: #7DD3FC;
-  }
-  .sys-title {
-    font-size: 32px;
+    font-size: 14.5px;
     font-weight: 700;
-    color: #FFFFFF;
-    line-height: 1.05;
-  }
-  .sys-subtitle {
-    font-size: 13px;
-    color: rgba(255, 255, 255, 0.86);
-    margin-top: 4px;
-  }
-
-  /* 3 System-Specific Telemetry Attributes Row */
-  .sys-attr-row {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
-  }
-  .sys-attr-pill {
-    padding: 7px 8px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .sys-attr-row.night .sys-attr-pill {
-    background: rgba(15, 23, 42, 0.48);
-    border-color: rgba(125, 211, 252, 0.18);
-  }
-  .sys-attr-lbl {
-    font-size: 9.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: rgba(255, 255, 255, 0.68);
-  }
-  .sys-attr-val {
-    font-size: 11.5px;
-    font-weight: 800;
-    color: #FFFFFF;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  /* Ambient Orbital Indicator */
-  .dual-sys-orbit {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    padding: 2px 16px 0;
-  }
-  .orbit-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #94A3B8;
-    cursor: pointer;
-    transition: color 0.25s ease;
-  }
-  .orbit-item.active {
-    color: #0F291E;
-  }
-  body.phase-night .orbit-item.active {
-    color: #1E3A5F;
-  }
-  .orbit-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #CBD5E1;
-    transition: all 0.25s ease;
-  }
-  .orbit-item.active .orbit-dot.am {
-    background: #F59E0B;
-    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.20);
-  }
-  .orbit-item.active .orbit-dot.pm {
-    background: #0284C7;
-    box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.22);
-  }
-  .orbit-dot.done {
-    background: #16A34A !important;
-  }
-  .orbit-divider {
-    width: 24px;
-    height: 2px;
-    border-radius: 999px;
-    background: rgba(15, 23, 42, 0.10);
-  }
-
-  /* TRUE DARK-LUXURY LUNAR RITUAL SCREEN (NIGHT SYSTEM) */
-  .ritual-screen.night-mode {
-    background: linear-gradient(180deg, #070E1F 0%, #0F1D38 55%, #13274A 100%) !important;
-    color: #F8FAFC !important;
-  }
-  .ritual-screen.night-mode .back-btn,
-  .ritual-screen.night-mode .skip-btn,
-  .ritual-screen.night-mode .ritual-sound-btn {
-    background: rgba(255, 255, 255, 0.10) !important;
-    color: #E0F2FE !important;
-    border-color: rgba(125, 211, 252, 0.22) !important;
-  }
-  .ritual-screen.night-mode .ritual-step-pill {
-    background: rgba(56, 189, 248, 0.16) !important;
-    color: #BAE6FD !important;
-    border: 1px solid rgba(125, 211, 252, 0.24);
-  }
-  .ritual-screen.night-mode .ritual-active-title {
-    color: #FFFFFF !important;
-  }
-  .ritual-screen.night-mode .ritual-active-sub {
-    color: #94A3B8 !important;
-  }
-  .ritual-screen.night-mode .ritual-countdown-num {
-    color: #E0F2FE !important;
-  }
-  .ritual-screen.night-mode .ritual-countdown-num.running {
-    color: #38BDF8 !important;
-  }
-  .ritual-screen.night-mode .ritual-timer-bar {
-    background: rgba(255, 255, 255, 0.12) !important;
-  }
-  .ritual-screen.night-mode .ritual-timer-fill {
-    background: linear-gradient(90deg, #38BDF8, #818CF8) !important;
-  }
-  .ritual-screen.night-mode .step-strip-pill {
-    background: rgba(255, 255, 255, 0.08) !important;
-    border-color: rgba(255, 255, 255, 0.12) !important;
-    color: #94A3B8 !important;
-  }
-  .ritual-screen.night-mode .step-strip-pill.active {
-    background: rgba(56, 189, 248, 0.18) !important;
-    border-color: #38BDF8 !important;
-    color: #FFFFFF !important;
-  }
-  .ritual-screen.night-mode .step-strip-name {
-    color: inherit !important;
-  }
-  .ritual-screen.night-mode .absorbing-bar {
-    background: rgba(15, 23, 42, 0.72) !important;
-    border-color: rgba(125, 211, 252, 0.28) !important;
-    color: #E0F2FE !important;
-  }
-
-  /* Shelf Dual-System Filter Strip */
-  .shelf-sys-filter {
-    display: flex;
     gap: 8px;
-    margin-bottom: 14px;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 18px rgba(15, 23, 42, 0.16);
+    transition: transform 0.18s ease, background 0.2s ease;
   }
-  .shelf-flt-pill {
-    flex: 1;
-    padding: 8px 10px;
+  .hero-view-day-btn:active {
+    transform: scale(0.97);
+    background: rgba(255, 255, 255, 0.32);
+  }
+
+  /* Preview Mode: Zero blur on all step pills & clickable */
+  .ritual-screen.preview-mode .step-strip-pill {
+    filter: none !important;
+    opacity: 0.78 !important;
+    transform: scale(1) !important;
+    cursor: pointer !important;
+  }
+  .ritual-screen.preview-mode .step-strip-pill.active {
+    opacity: 1 !important;
+    border-color: #2AA89B !important;
+    background: #F0FBF8 !important;
+  }
+  .ritual-preview-lock-bar {
+    width: 100%;
+    height: 56px;
     border-radius: 999px;
-    border: 1px solid rgba(15, 23, 42, 0.07);
-    background: rgba(255, 255, 255, 0.85);
+    background: rgba(15, 23, 42, 0.06);
+    border: 1px solid rgba(15, 23, 42, 0.08);
     color: #475569;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-  .shelf-flt-pill.active {
-    background: #0F291E;
-    color: #FFFFFF;
-    border-color: #0F291E;
-    box-shadow: 0 4px 12px rgba(15, 41, 30, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
   }
 
-  /* History Dual-System Split Analytics */
-  .sys-stats-split {
+  /* 2. Split Top-Half Add Product (Craft Vessel) Screen */
+  .craft-hero-split {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(15, 23, 42, 0.06);
+    grid-template-columns: 44% 56%;
+    gap: 12px;
+    margin: 6px 16px 14px;
+    padding: 16px 14px;
+    border-radius: 26px;
+    background: var(--surface);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    align-items: center;
   }
-  .sys-stat-box {
-    padding: 9px 11px;
-    border-radius: 14px;
-    text-align: left;
+  .craft-split-left {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 4px;
+    overflow: hidden;
   }
-  .sys-stat-box.am {
-    background: #FEF9E7;
-    border: 1px solid rgba(245, 158, 11, 0.16);
+  .craft-split-left .craft-bottle-wrap {
+    width: 96px;
+    height: 138px;
   }
-  .sys-stat-box.pm {
-    background: #EFF6FF;
-    border: 1px solid rgba(2, 132, 199, 0.16);
+  .craft-split-left .craft-preview-glow {
+    width: 136px;
+    height: 136px;
   }
-  .sys-stat-k {
+  .craft-split-right {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 2px;
+  }
+  .craft-mini-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .craft-mini-lbl {
     font-size: 10.5px;
     font-weight: 800;
-    color: #475569;
-    margin-bottom: 2px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--ink-3);
   }
-  .sys-stat-v {
-    font-size: 12.5px;
-    font-weight: 800;
-    color: #0F172A;
+  .craft-mini-input {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(15, 23, 42, 0.08);
+    background: var(--surface-soft);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    outline: none;
+  }
+  .craft-mini-input:focus {
+    border-color: #2AA89B;
+    background: #FFFFFF;
+  }
+
+  /* 3. End Screen: Lock Collapsing Header ABOVE Scrolling Content at 25% */
+  .complete-banner {
+    z-index: 22 !important;
+    border-radius: 0 0 26px 26px;
+  }
+  .complete-banner.is-compact {
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
+  }
+  .complete-scroll-area {
+    z-index: 15 !important;
+  }
+  .complete-body {
+    z-index: 16 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding-top: 28px !important;
   }
