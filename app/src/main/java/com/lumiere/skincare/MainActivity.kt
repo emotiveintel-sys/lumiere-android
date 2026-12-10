@@ -408,6 +408,7 @@ class MainActivity : ComponentActivity() {
         }
 
 
+        private class ShopSource(val brand: String, val host: String, val keys: List<String>)
         private val searchExecutor = Executors.newCachedThreadPool()
 
         @JavascriptInterface
@@ -418,7 +419,6 @@ class MainActivity : ComponentActivity() {
                 val lowerQ = cleanQ.lowercase()
                 val cat = category.trim().lowercase()
 
-                data class ShopSource(val brand: String, val host: String, val keys: List<String>)
                 val shopifyStores = listOf(
                     ShopSource("Minimalist", "beminimalist.co", listOf("minimalist", "beminimalist")),
                     ShopSource("Pilgrim", "discoverpilgrim.com", listOf("pilgrim")),
