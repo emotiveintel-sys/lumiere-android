@@ -30,10 +30,10 @@ function makeDefaultState() {
   return {
     createdDate: toDateKey(new Date()),
     products: [
-      { id: 'p1', name: 'Velvet Cleanser', sub: 'Gentle Amino Wash', shape: 'pump', color: '#60A5FA', count: 0, target: 60, essential: true, routine: 'both' },
-      { id: 'p2', name: 'Niacinamide 10%', sub: 'Pore & Glow Serum', shape: 'dropper', color: '#FBBF24', count: 0, target: 60, essential: false, routine: 'both' },
-      { id: 'p3', name: 'Ceramide Cloud', sub: 'Barrier Moisturizer', shape: 'jar', color: '#94A3B8', count: 0, target: 60, essential: true, routine: 'both' },
-      { id: 'p4', name: 'Solar Shield', sub: 'Invisible SPF 50+', shape: 'tube', color: '#FB923C', count: 0, target: 30, essential: false, routine: 'AM' }
+      { id: 'p1', name: 'Velvet Cleanser', sub: 'Gentle Amino Wash', shape: 'pump', color: '#60A5FA', count: 0, target: 30, essential: true },
+      { id: 'p2', name: 'Niacinamide 10%', sub: 'Pore & Glow Serum', shape: 'dropper', color: '#FBBF24', count: 0, target: 30, essential: false },
+      { id: 'p3', name: 'Ceramide Cloud', sub: 'Barrier Moisturizer', shape: 'jar', color: '#94A3B8', count: 0, target: 30, essential: true },
+      { id: 'p4', name: 'Solar Shield', sub: 'Invisible SPF 50+', shape: 'tube', color: '#FB923C', count: 0, target: 30, essential: false }
     ],
     vault: [],
     logs: [],
@@ -60,13 +60,8 @@ function loadState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       const def = makeDefaultState();
-      const migratedProds = (Array.isArray(parsed.products) ? parsed.products : def.products).map(p => ({
-        ...p,
-        routine: p.routine || (p.shape === 'tube' ? 'AM' : 'both')
-      }));
       return {
         ...def, ...parsed,
-        products: migratedProds,
         water: { ...def.water, ...(parsed.water || {}) },
         profile: { ...def.profile, ...(parsed.profile || {}) },
         reminders: Array.isArray(parsed.reminders) && parsed.reminders.length === 4 ? parsed.reminders : def.reminders
@@ -149,22 +144,6 @@ function getDaysElapsed() {
 
 let activePhase = (new Date().getHours() < 16) ? 'AM' : 'PM';
 let phaseManuallySet = false;
-let dualDeckScrollBound = false;
-
-const PHASE_STEP_CUES = {
-  AM: {
-    pump: 'Sweep away overnight sebum & prep skin',
-    dropper: 'Brighten tone & balance daytime oil',
-    jar: 'Weightless daytime barrier hydration',
-    tube: 'Lock invisible SPF 50+ UV defense'
-  },
-  PM: {
-    pump: 'Dissolve today\'s SPF, sweat & city dust',
-    dropper: 'Target overnight cellular pore renewal',
-    jar: 'Seal deep ceramide barrier for sleep',
-    tube: 'Evening treatment finish'
-  }
-};
 
 function getLogPeriod(log) {
   if (log && (log.period === 'AM' || log.period === 'PM')) return log.period;
@@ -183,64 +162,17 @@ function getDayPhases(dateKey) {
   return { am, pm, both: am && pm, any: am || pm, logs };
 }
 
-function computePhaseStreak(phase) {
-  let s = 0;
-  const d = new Date();
-  for (let i = 0; i < 365; i++) {
-    const ph = getDayPhases(toDateKey(d));
-    const hit = phase === 'AM' ? ph.am : ph.pm;
-    if (hit) s++;
-    else if (i > 0) break;
-    d.setDate(d.getDate() - 1);
-  }
-  return s;
-}
-
-function applySystemAtmosphere(phase) {
-  const isPM = phase === 'PM';
-  document.body.classList.toggle('phase-night', isPM);
-  const oAM = document.getElementById('orbitAM');
-  const oPM = document.getElementById('orbitPM');
-  if (oAM) oAM.classList.toggle('active', !isPM);
-  if (oPM) oPM.classList.toggle('active', isPM);
-}
-
-function focusSystemCard(phase, instant = false) {
+function setActivePhase(phase, manual = true) {
   if (phase !== 'AM' && phase !== 'PM') return;
   activePhase = phase;
-  phaseManuallySet = true;
-  applySystemAtmosphere(phase);
-  const deck = document.getElementById('dualSysDeck');
-  const card = document.getElementById(phase === 'PM' ? 'sysCardPM' : 'sysCardAM');
-  if (deck && card) {
-    const targetLeft = phase === 'AM' ? 0 : Math.max(0, card.offsetLeft - 12);
-    deck.scrollTo({ left: targetLeft, behavior: instant ? 'auto' : 'smooth' });
+  if (manual) {
+    phaseManuallySet = true;
+    haptic('light');
   }
-}
-
-function bindDualDeckScroll() {
-  if (dualDeckScrollBound) return;
-  const deck = document.getElementById('dualSysDeck');
-  if (!deck) return;
-  dualDeckScrollBound = true;
-  let scrollTimer = null;
-  deck.addEventListener('scroll', () => {
-    clearTimeout(scrollTimer);
-    scrollTimer = setTimeout(() => {
-      const maxScroll = Math.max(1, deck.scrollWidth - deck.clientWidth);
-      const nextPhase = deck.scrollLeft > maxScroll * 0.45 ? 'PM' : 'AM';
-      if (nextPhase !== activePhase) {
-        activePhase = nextPhase;
-        phaseManuallySet = true;
-        haptic('light');
-        applySystemAtmosphere(activePhase);
-      }
-    }, 60);
-  }, { passive: true });
+  renderHome();
 }
 
 function renderHome() {
-  bindDualDeckScroll();
   const daysElapsed = getDaysElapsed();
   const currentDayNum = daysElapsed + 1;
   const currentWeekNum = Math.floor(daysElapsed / 7) + 1;
@@ -250,7 +182,7 @@ function renderHome() {
   const todayKey = toDateKey(today);
   const todayPhases = getDayPhases(todayKey);
 
-  // Auto-select system on launch: Day before 4 PM unless Day is already done; otherwise Night
+  // Smart default phase if user hasn't manually toggled
   if (!phaseManuallySet) {
     if (todayPhases.am && !todayPhases.pm) activePhase = 'PM';
     else if (!todayPhases.am && today.getHours() < 16) activePhase = 'AM';
@@ -268,13 +200,11 @@ function renderHome() {
     const s = computeStreak();
     streakEl.textContent = s > 0 ? `${s}d streak` : `Day ${currentDayNum}`;
   }
-
-  // Week Progress Card
   document.getElementById('homeWeekTitle').textContent = `Week ${currentWeekNum}`;
   document.getElementById('homeWeekSub').textContent = currentWeekNum <= 4 ? 'Phase 1 • Barrier Foundation' : 'Phase 2 • Luminous Refinement';
 
   const startBase = new Date((state.createdDate || todayKey) + 'T00:00:00');
-  let weekDoneCount = 0, weekAM = 0, weekPM = 0, rowHtml = '';
+  let weekDoneCount = 0, rowHtml = '';
 
   for (let i = 0; i < 7; i++) {
     const dayNum = weekStartOffset + i + 1;
@@ -284,9 +214,7 @@ function renderHome() {
     const isToday = dayNum === currentDayNum;
     const ph = getDayPhases(key);
     if (ph.any) weekDoneCount++;
-    if (ph.am) weekAM++;
-    if (ph.pm) weekPM++;
-    const stateCls = ph.both ? 'is-done' : (ph.am ? 'is-half-am' : (ph.pm ? 'is-half-pm' : ''));
+    const stateCls = ph.both ? 'is-done' : (ph.any ? 'is-half' : '');
     rowHtml += `
       <div class="day-col ${isToday ? 'is-today' : ''} ${stateCls}">
         <div class="today-pointer"></div>
@@ -299,63 +227,53 @@ function renderHome() {
     `;
   }
   document.getElementById('weekDaysRow').innerHTML = rowHtml;
-  document.getElementById('homeWeekDoneBadge').textContent = `AM ${weekAM}/7 • PM ${weekPM}/7`;
+  document.getElementById('homeWeekDoneBadge').textContent = `${weekDoneCount} / 7 Days`;
 
-  // Populate BOTH Independent System Cards (DAY SYSTEM & NIGHT SYSTEM)
-  const dayPhotoUrl = CALM_DAY_PHOTOS[(currentDayNum - 1) % CALM_DAY_PHOTOS.length];
-  const nightPhotoUrl = CALM_DAY_PHOTOS[(currentDayNum + 6) % CALM_DAY_PHOTOS.length];
-  const imgAM = document.getElementById('heroDayImgAM');
-  const imgPM = document.getElementById('heroDayImgPM');
-  if (imgAM && imgAM.src !== dayPhotoUrl) imgAM.src = dayPhotoUrl;
-  if (imgPM && imgPM.src !== nightPhotoUrl) imgPM.src = nightPhotoUrl;
+  const photoUrl = CALM_DAY_PHOTOS[(currentDayNum - 1) % CALM_DAY_PHOTOS.length];
+  const heroImg = document.getElementById('heroDayImg');
+  if (heroImg.src !== photoUrl) heroImg.src = photoUrl;
 
-  const amProds = state.products.filter(p => (p.routine || 'both') !== 'PM');
-  const pmProds = state.products.filter(p => (p.routine || 'both') !== 'AM');
-  const hasSPF = amProds.some(p => p.shape === 'tube' || /spf|sun/i.test(p.name + ' ' + p.sub));
-  const amStreak = computePhaseStreak('AM');
-  const pmStreak = computePhaseStreak('PM');
+  const isPM = activePhase === 'PM';
+  const heroCard = document.getElementById('heroCard');
+  if (heroCard) heroCard.classList.toggle('night-mode', isPM);
+  document.body.classList.toggle('phase-night', isPM);
 
-  // DAY SYSTEM Telemetry
-  document.getElementById('daySysStreakBadge').textContent = todayPhases.am ? `✓ Done • ${amStreak}d AM` : `${amStreak}d AM Streak`;
-  document.getElementById('daySysKicker').textContent = todayPhases.am ? 'SOLAR SHIELD • ACTIVE' : 'SOLAR SHIELD • MORNING';
-  document.getElementById('daySysTitle').textContent = `Day ${currentDayNum}`;
-  document.getElementById('daySysSub').textContent = todayPhases.am
-    ? 'Morning UV barrier & glow locked in'
-    : 'UV defense & daytime hydration ready';
-  document.getElementById('dayAttrUV').textContent = todayPhases.am ? 'Armed ✓' : (hasSPF ? 'SPF 50+' : 'No SPF');
-  document.getElementById('dayAttrStack').textContent = `${amProds.length} Steps • ${amProds.length}m`;
-  document.getElementById('heroLiquidLabelTextAM').textContent = todayPhases.am ? 'Redo Day System' : 'Slide to launch Day';
-  const cardAM = document.getElementById('sysCardAM');
-  if (cardAM) cardAM.classList.toggle('is-completed', todayPhases.am);
+  const btnAM = document.getElementById('phaseBtnAM');
+  const btnPM = document.getElementById('phaseBtnPM');
+  if (btnAM) btnAM.classList.toggle('active', !isPM);
+  if (btnPM) btnPM.classList.toggle('active', isPM);
 
-  // NIGHT SYSTEM Telemetry
-  document.getElementById('nightSysStreakBadge').textContent = todayPhases.pm ? `✓ Done • ${pmStreak}d PM` : `${pmStreak}d PM Streak`;
-  document.getElementById('nightSysKicker').textContent = todayPhases.pm ? 'LUNAR REPAIR • LOCKED' : 'LUNAR REPAIR • EVENING';
-  document.getElementById('nightSysTitle').textContent = `Night ${currentDayNum}`;
-  document.getElementById('nightSysSub').textContent = todayPhases.pm
-    ? 'Overnight cellular repair & barrier sealed'
-    : 'Deep barrier recovery & overnight renewal';
-  document.getElementById('nightAttrRepair').textContent = todayPhases.pm ? 'Active ✓' : 'Pending';
-  document.getElementById('nightAttrStack').textContent = `${pmProds.length} Steps • ${pmProds.length}m`;
-  document.getElementById('heroLiquidLabelTextPM').textContent = todayPhases.pm ? 'Redo Night System' : 'Slide to launch Night';
-  const cardPM = document.getElementById('sysCardPM');
-  if (cardPM) cardPM.classList.toggle('is-completed', todayPhases.pm);
+  if (typeof heroLiquidSlider !== 'undefined' && heroLiquidSlider && heroLiquidSlider.setColor) {
+    if (isPM) heroLiquidSlider.setColor('#1E3A5F', '#38BDF8');
+    else heroLiquidSlider.setColor('#0F766E', '#5EEAD4');
+  }
 
-  // Orbit completion dots
-  const dotAM = document.getElementById('orbitDotAM');
-  const dotPM = document.getElementById('orbitDotPM');
-  if (dotAM) dotAM.classList.toggle('done', todayPhases.am);
-  if (dotPM) dotPM.classList.toggle('done', todayPhases.pm);
+  const validIds = new Set(state.products.map(p => p.id));
+  const amCount = (state.lastAM || []).filter(id => validIds.has(id)).length || state.products.length;
+  const pmCount = (state.lastPM || []).filter(id => validIds.has(id)).length || Math.max(1, state.products.length - 1);
 
-  applySystemAtmosphere(activePhase);
-  if (!phaseManuallySet) {
-    requestAnimationFrame(() => {
-      const deck = document.getElementById('dualSysDeck');
-      const card = document.getElementById(activePhase === 'PM' ? 'sysCardPM' : 'sysCardAM');
-      if (deck && card) {
-        deck.scrollTo({ left: activePhase === 'AM' ? 0 : Math.max(0, card.offsetLeft - 12), behavior: 'auto' });
-      }
-    });
+  let pillText = `Week ${currentWeekNum} • ${isPM ? 'Night Ritual' : 'Day Ritual'}`;
+  if (todayPhases.both) pillText = `Week ${currentWeekNum} • Day & Night Done`;
+  else if (!isPM && todayPhases.am) pillText = `Week ${currentWeekNum} • Day Done`;
+  else if (isPM && todayPhases.pm) pillText = `Week ${currentWeekNum} • Night Done`;
+
+  document.getElementById('heroTopPill').textContent = pillText;
+  document.getElementById('heroDayTitle').textContent = `Day ${currentDayNum}`;
+
+  const amStatus = todayPhases.am ? 'Day ✓' : `Day (${amCount})`;
+  const pmStatus = todayPhases.pm ? 'Night ✓' : `Night (${pmCount})`;
+  if (todayPhases.both) {
+    document.getElementById('heroDaySub').textContent = `Both phases complete • ${amStatus} • ${pmStatus}`;
+  } else if (isPM) {
+    document.getElementById('heroDaySub').textContent = `${pmCount} vessels ready • ${amStatus} • Night Repair`;
+  } else {
+    document.getElementById('heroDaySub').textContent = `${amCount} vessels ready • Morning Protection • ${pmStatus}`;
+  }
+
+  const sliderLabel = document.getElementById('heroLiquidLabelText');
+  if (sliderLabel) {
+    if (isPM) sliderLabel.textContent = todayPhases.pm ? 'Redo Night ritual' : 'Slide to start Night';
+    else sliderLabel.textContent = todayPhases.am ? 'Redo Day ritual' : 'Slide to start Day';
   }
 
   renderWaterWidgets(false);
@@ -710,14 +628,16 @@ function applyPreset(type, idx, vibrate = true) {
   if (type === 'lastAM') activePhase = 'AM';
   else if (type === 'lastPM') activePhase = 'PM';
   updatePresetTabUI(idx);
-  if (type === 'all') {
-    selectedOrder = state.products.map(p => p.id);
-  } else if (type === 'lastAM') {
-    selectedOrder = state.products.filter(p => (p.routine || 'both') !== 'PM').map(p => p.id);
-  } else {
-    selectedOrder = state.products.filter(p => (p.routine || 'both') !== 'AM').map(p => p.id);
+  const valid = new Set(state.products.map(p => p.id));
+  if (type === 'all') selectedOrder = state.products.map(p => p.id);
+  else if (type === 'lastAM') selectedOrder = (state.lastAM || []).filter(id => valid.has(id));
+  else selectedOrder = (state.lastPM || []).filter(id => valid.has(id));
+  if (!selectedOrder.length && state.products.length) {
+    selectedOrder = activePhase === 'PM'
+      ? state.products.filter(p => p.shape !== 'tube').map(p => p.id)
+      : state.products.map(p => p.id);
+    if (!selectedOrder.length) selectedOrder = [state.products[0].id];
   }
-  if (!selectedOrder.length && state.products.length) selectedOrder = [state.products[0].id];
   renderSelectorVerticalList();
 }
 
@@ -726,8 +646,7 @@ function renderSelectorVerticalList() {
     const idx = selectedOrder.indexOf(p.id);
     const sel = idx !== -1;
     const usesLeft = Math.max(0, p.target - p.count);
-    const usesPerDay = (p.routine || 'both') === 'both' ? 2 : 1;
-    const daysLeft = Math.ceil(usesLeft / usesPerDay);
+    const daysLeft = usesLeft; // 1 ritual/day estimate
     const pctUsed = Math.min(100, Math.round((p.count / Math.max(1, p.target)) * 100));
     const estDate = usesLeft === 0 ? 'Completed' : formatEstDate(daysLeft);
 
@@ -925,7 +844,6 @@ function createLiquidSlider(opts) {
   }
 
   track.addEventListener('pointerdown', e => {
-    e.stopPropagation();
     dragging = true;
     startX = e.clientX - currentX;
     lastHapticStage = 0;
@@ -935,7 +853,6 @@ function createLiquidSlider(opts) {
 
   track.addEventListener('pointermove', e => {
     if (!dragging) return;
-    e.stopPropagation();
     const { h, thumbW, pad, maxTravel } = getMetrics();
     const nextX = Math.max(0, Math.min(maxTravel, e.clientX - startX));
     velocity = nextX - currentX;
@@ -992,33 +909,16 @@ function createLiquidSlider(opts) {
   };
 }
 
-const heroLiquidSliderAM = createLiquidSlider({
-  trackId: 'heroLiquidTrackAM',
-  canvasId: 'heroLiquidCanvasAM',
-  thumbId: 'heroLiquidThumbAM',
-  labelId: 'heroLiquidLabelAM',
+const heroLiquidSlider = createLiquidSlider({
+  trackId: 'heroLiquidTrack',
+  canvasId: 'heroLiquidCanvas',
+  thumbId: 'heroLiquidThumb',
+  labelId: 'heroLiquidLabel',
   color: '#0F766E',
   colorLight: '#5EEAD4',
   onComplete: () => {
-    activePhase = 'AM';
-    phaseManuallySet = true;
     openRitualSelector();
-    setTimeout(() => heroLiquidSliderAM.reset(), 320);
-  }
-});
-
-const heroLiquidSliderPM = createLiquidSlider({
-  trackId: 'heroLiquidTrackPM',
-  canvasId: 'heroLiquidCanvasPM',
-  thumbId: 'heroLiquidThumbPM',
-  labelId: 'heroLiquidLabelPM',
-  color: '#1D4ED8',
-  colorLight: '#38BDF8',
-  onComplete: () => {
-    activePhase = 'PM';
-    phaseManuallySet = true;
-    openRitualSelector();
-    setTimeout(() => heroLiquidSliderPM.reset(), 320);
+    setTimeout(() => heroLiquidSlider.reset(), 320);
   }
 });
 
@@ -1053,11 +953,7 @@ function launchSelectedRitual() {
   ritualSkippedIds = [];
   postRitualPhotoUrl = '';
   closeSelector();
-  const rScreen = document.getElementById('ritualScreen');
-  if (rScreen) {
-    rScreen.classList.toggle('night-mode', activePhase === 'PM');
-    rScreen.classList.add('open');
-  }
+  document.getElementById('ritualScreen').classList.add('open');
   renderRitualStep();
 }
 
@@ -1094,10 +990,9 @@ function renderRitualStep() {
     return;
   }
 
-  document.getElementById('ritualStepBadge').textContent = `${activePhase === 'PM' ? 'NIGHT SYSTEM' : 'DAY SYSTEM'} • ${ritualIdx + 1}/${ritualQueue.length}`;
+  document.getElementById('ritualStepBadge').textContent = `${activePhase === 'PM' ? 'Night' : 'Day'} • Step ${ritualIdx + 1} of ${ritualQueue.length}`;
   document.getElementById('ritualProdName').textContent = p.name;
-  const phaseCues = PHASE_STEP_CUES[activePhase === 'PM' ? 'PM' : 'AM'] || PHASE_STEP_CUES.AM;
-  document.getElementById('ritualProdSub').textContent = phaseCues[p.shape] || p.sub;
+  document.getElementById('ritualProdSub').textContent = p.sub;
   document.getElementById('ritualSkipBtn').style.visibility = 'visible';
 
   const stageEl = document.getElementById('ritualVisualStage');
@@ -1223,27 +1118,10 @@ function openCompleteScreen() {
   const compEl = document.getElementById('completeScreen');
   if (compEl) compEl.classList.toggle('night-mode', isPM);
   const congratsEl = document.getElementById('completeCongrats');
-  if (congratsEl) congratsEl.textContent = isPM ? 'Lunar Repair Locked!' : 'Solar Shield Active!';
-  const fq = document.getElementById('feedbackQuestion');
-  const ml0 = document.getElementById('moodLbl0');
-  const ml1 = document.getElementById('moodLbl1');
-  const ml2 = document.getElementById('moodLbl2');
-  if (fq) fq.textContent = isPM ? 'How\'s your barrier tonight?' : 'How does your morning skin feel?';
-  if (ml0) ml0.textContent = isPM ? 'Stressed / Oily' : 'Puffy / Dull';
-  if (ml1) ml1.textContent = isPM ? 'Calm & Soothed' : 'Fresh & Matte';
-  if (ml2) ml2.textContent = isPM ? 'Plump & Repaired' : 'Radiant Glow';
+  if (congratsEl) congratsEl.textContent = isPM ? 'Night Repair Complete!' : 'Morning Glow Unlocked!';
   document.getElementById('completeDayLabel').textContent = `${isPM ? 'Night Ritual (PM)' : 'Day Ritual (AM)'} • Day ${dayNum}`;
   document.getElementById('completeStepsPill').textContent = `${ritualCompletedIds.length} of ${ritualQueue.length} Applied`;
   document.getElementById('completeStreakPill').textContent = `${Math.max(1, computeStreak() + (state.logs.some(l => l.date === toDateKey(new Date())) ? 0 : 1))} Day Streak`;
-  const todayPh = getDayPhases(toDateKey(new Date()));
-  const willAM = todayPh.am || (!isPM && ritualCompletedIds.length > 0);
-  const willPM = todayPh.pm || (isPM && ritualCompletedIds.length > 0);
-  const nAM = document.getElementById('arcNodeAM');
-  const nPM = document.getElementById('arcNodePM');
-  const arcFill = document.getElementById('arcConnectorFill');
-  if (nAM) nAM.classList.toggle('done', willAM);
-  if (nPM) nPM.classList.toggle('done', willPM);
-  if (arcFill) arcFill.style.width = (willAM && willPM) ? '100%' : (willAM || willPM ? '50%' : '0%');
 
   const chipRow = document.getElementById('infusedChipRow');
   if (ritualCompletedIds.length) {
@@ -1545,31 +1423,11 @@ function buildBottleSVG(prod, uid) {
   </svg>`;
 }
 
-let shelfFilter = 'all';
-function setShelfFilter(flt) {
-  shelfFilter = flt;
-  haptic('light');
-  ['all', 'AM', 'PM'].forEach(k => {
-    const id = k === 'all' ? 'shelfFltAll' : (k === 'AM' ? 'shelfFltAM' : 'shelfFltPM');
-    const el = document.getElementById(id);
-    if (el) el.classList.toggle('active', flt === k);
-  });
-  renderShelf();
-}
-
 function renderShelf() {
-  const filteredProds = state.products.filter(p => {
-    const rt = p.routine || 'both';
-    if (shelfFilter === 'AM') return rt !== 'PM';
-    if (shelfFilter === 'PM') return rt !== 'AM';
-    return true;
-  });
-  document.getElementById('shelfGrid').innerHTML = filteredProds.map(p => {
+  document.getElementById('shelfGrid').innerHTML = state.products.map(p => {
     const pct = Math.min(100, Math.round((p.count / Math.max(1, p.target)) * 100));
     const isFull = p.count >= p.target;
-    const rt = p.routine || 'both';
-    const rtLbl = rt === 'AM' ? 'DAY' : rt === 'PM' ? 'NIGHT' : 'AM • PM';
-    return `<div class="bottle-card" onclick="openInspector('${p.id}')"><div class="bottle-phase-tag ${rt.toLowerCase()}">${rtLbl}</div><div class="bottle-pct-pill ${isFull ? 'full' : ''}">${isFull ? '100%' : pct + '%'}</div><div class="bottle-stage">${buildBottleSVG(p, 'sh_' + p.id)}</div><div class="bottle-name">${p.name}</div><div class="bottle-count">${p.count} / ${p.target} rituals</div></div>`;
+    return `<div class="bottle-card" onclick="openInspector('${p.id}')"><div class="bottle-pct-pill ${isFull ? 'full' : ''}">${isFull ? '100%' : pct + '%'}</div><div class="bottle-stage">${buildBottleSVG(p, 'sh_' + p.id)}</div><div class="bottle-name">${p.name}</div><div class="bottle-count">${p.count} / ${p.target} rituals</div></div>`;
   }).join('');
   const vGrid = document.getElementById('vaultGrid');
   vGrid.innerHTML = !state.vault.length
@@ -1577,43 +1435,10 @@ function renderShelf() {
     : state.vault.map((v, i) => `<div class="bottle-card"><div class="bottle-pct-pill full">SEALED</div><div class="bottle-stage">${buildBottleSVG({ ...v, count: v.target }, 'vt_' + i)}</div><div class="bottle-name">${v.name}</div><div class="bottle-count">${v.completedOn}</div></div>`).join('');
 }
 
-function setProductRoutine(id, routine) {
-  const p = state.products.find(x => x.id === id); if (!p) return;
-  p.routine = routine;
-  haptic('light');
-  saveState();
-  renderShelf();
-  renderHome();
-  openInspector(id);
-}
-
 function openInspector(id) {
   const p = state.products.find(x => x.id === id); if (!p) return;
   const isFull = p.count >= p.target;
-  const rt = p.routine || 'both';
-  openSheet(`
-    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
-      <div style="width:76px;height:112px;flex-shrink:0;">${buildBottleSVG(p, 'in_' + p.id)}</div>
-      <div>
-        <div style="font-size:18px;font-weight:700;">${p.name}</div>
-        <div style="font-size:13px;color:var(--ink-3);margin-top:2px;">${p.sub}</div>
-        <div style="font-size:13px;font-weight:600;margin-top:8px;">${p.count} / ${p.target} rituals completed</div>
-      </div>
-    </div>
-    <div style="margin-bottom:16px;">
-      <div style="font-size:11px;font-weight:800;letter-spacing:0.8px;text-transform:uppercase;color:var(--ink-3);margin-bottom:8px;">Routine Schedule</div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
-        <button class="routine-seg-btn ${rt === 'AM' ? 'active' : ''}" onclick="setProductRoutine('${p.id}','AM')">☀ Day</button>
-        <button class="routine-seg-btn ${rt === 'PM' ? 'active' : ''}" onclick="setProductRoutine('${p.id}','PM')">☾ Night</button>
-        <button class="routine-seg-btn ${rt === 'both' ? 'active' : ''}" onclick="setProductRoutine('${p.id}','both')">Both</button>
-      </div>
-    </div>
-    ${isFull ? `<button class="btn-primary" style="margin-bottom:8px;" onclick="graduateToVault('${p.id}')">Seal in Crystal Vault</button>` : ''}
-    <div style="display:flex;gap:8px;">
-      <button class="btn-secondary" style="color:var(--red);" onclick="state.products=state.products.filter(x=>x.id!=='${p.id}');saveState();closeSheet();renderShelf();renderHome();">Remove</button>
-      <button class="btn-secondary" onclick="closeSheet()">Done</button>
-    </div>
-  `);
+  openSheet(`<div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;"><div style="width:76px;height:112px;flex-shrink:0;">${buildBottleSVG(p, 'in_' + p.id)}</div><div><div style="font-size:18px;font-weight:700;">${p.name}</div><div style="font-size:13px;color:var(--ink-3);margin-top:2px;">${p.sub}</div><div style="font-size:13px;font-weight:600;margin-top:8px;">${p.count} / ${p.target} rituals completed</div></div></div>${isFull ? `<button class="btn-primary" style="margin-bottom:8px;" onclick="graduateToVault('${p.id}')">Seal in Crystal Vault</button>` : ''}<div style="display:flex;gap:8px;"><button class="btn-secondary" style="color:var(--red);" onclick="state.products=state.products.filter(x=>x.id!=='${p.id}');saveState();closeSheet();renderShelf();renderHome();">Remove</button><button class="btn-secondary" onclick="closeSheet()">Done</button></div>`);
 }
 function graduateToVault(id) {
   const p = state.products.find(x => x.id === id); if (!p) return;
@@ -1671,19 +1496,6 @@ function renderCalendar() {
   document.getElementById('statFullDays').textContent = full;
   document.getElementById('statConsistency').textContent = tracked ? Math.round((active / tracked) * 100) + '%' : '100%';
   document.getElementById('statStreak').textContent = computeStreak() + 'd';
-  let amHits = 0, pmHits = 0;
-  for (let d = 1; d <= days; d++) {
-    const k = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const ph = getDayPhases(k);
-    if (ph.am) amHits++;
-    if (ph.pm) pmHits++;
-  }
-  const amPct = tracked ? Math.min(100, Math.round((amHits / tracked) * 100)) : 0;
-  const pmPct = tracked ? Math.min(100, Math.round((pmHits / tracked) * 100)) : 0;
-  const amSum = document.getElementById('statAMSummary');
-  const pmSum = document.getElementById('statPMSummary');
-  if (amSum) amSum.textContent = `${computePhaseStreak('AM')}d streak • ${amPct}%`;
-  if (pmSum) pmSum.textContent = `${computePhaseStreak('PM')}d streak • ${pmPct}%`;
 }
 function openDaySheet(dateKey) {
   const ph = getDayPhases(dateKey);
