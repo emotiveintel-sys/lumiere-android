@@ -2944,3 +2944,600 @@
     box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.12);
     min-height: 75vh;
   }
+
+  /* =========================================================
+     V17: ONE-BY-ONE HERO SCROLL, PREVIEW MODE (NO BLUR),
+          SPLIT ADD-PRODUCT SCREEN & LOCKED 25% END HEADER
+     ========================================================= */
+
+  /* 1. Strict One-by-One Hero Card Scroll Resistance */
+  .hero-slide-card {
+    scroll-snap-stop: always !important;
+  }
+  .hero-view-day-btn {
+    width: 100%;
+    height: 54px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    background: rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: #FFFFFF;
+    font-size: 14.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 18px rgba(15, 23, 42, 0.16);
+    transition: transform 0.18s ease, background 0.2s ease;
+  }
+  .hero-view-day-btn:active {
+    transform: scale(0.97);
+    background: rgba(255, 255, 255, 0.32);
+  }
+
+  /* Preview Mode: Zero blur on all step pills & clickable */
+  .ritual-screen.preview-mode .step-strip-pill {
+    filter: none !important;
+    opacity: 0.78 !important;
+    transform: scale(1) !important;
+    cursor: pointer !important;
+  }
+  .ritual-screen.preview-mode .step-strip-pill.active {
+    opacity: 1 !important;
+    border-color: #2AA89B !important;
+    background: #F0FBF8 !important;
+  }
+  .ritual-preview-lock-bar {
+    width: 100%;
+    height: 56px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.06);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    color: #475569;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  /* 2. Split Top-Half Add Product (Craft Vessel) Screen */
+  .craft-hero-split {
+    display: grid;
+    grid-template-columns: 44% 56%;
+    gap: 12px;
+    margin: 6px 16px 14px;
+    padding: 16px 14px;
+    border-radius: 26px;
+    background: var(--surface);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    align-items: center;
+  }
+  .craft-split-left {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 4px;
+    overflow: hidden;
+  }
+  .craft-split-left .craft-bottle-wrap {
+    width: 96px;
+    height: 138px;
+  }
+  .craft-split-left .craft-preview-glow {
+    width: 136px;
+    height: 136px;
+  }
+  .craft-split-right {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 2px;
+  }
+  .craft-mini-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .craft-mini-lbl {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .craft-mini-input {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(15, 23, 42, 0.08);
+    background: var(--surface-soft);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    outline: none;
+  }
+  .craft-mini-input:focus {
+    border-color: #2AA89B;
+    background: #FFFFFF;
+  }
+
+  /* 3. End Screen: Lock Collapsing Header ABOVE Scrolling Content at 25% */
+  .complete-banner {
+    z-index: 22 !important;
+    border-radius: 0 0 26px 26px;
+  }
+  .complete-banner.is-compact {
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
+  }
+  .complete-scroll-area {
+    z-index: 15 !important;
+  }
+  .complete-body {
+    z-index: 16 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding-top: 28px !important;
+  }
+
+  /* =========================================================
+     V18: ONLINE PRODUCT SEARCH ("Select a product") + 3D STUDIO BOTTLE STAGE
+     ========================================================= */
+
+  /* Real 3D Studio Bottle Presentation on Shelf, Inspector & Selector */
+  .studio-3d-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 6px 12px;
+  }
+  .studio-3d-img {
+    max-width: 92%;
+    max-height: 92%;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+    position: relative;
+    z-index: 2;
+    filter: contrast(1.03) drop-shadow(0 8px 10px rgba(15, 23, 42, 0.14));
+  }
+  .studio-3d-shadow {
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-44%) skewX(-18deg);
+    width: 58%;
+    height: 11px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.24) 0%, rgba(15, 23, 42, 0.08) 55%, transparent 80%);
+    filter: blur(2.5px);
+    z-index: 1;
+    pointer-events: none;
+  }
+  .studio-3d-wrap.selector {
+    padding: 2px 2px 6px;
+  }
+  .studio-3d-wrap.selector .studio-3d-shadow {
+    bottom: 2px;
+    height: 7px;
+  }
+
+  /* ---- "Select a product" Online Search Screen ---- */
+  .prod-search-screen {
+    background: #F6F6F7 !important;
+    display: none;
+    flex-direction: column;
+  }
+  .prod-search-screen.open {
+    display: flex !important;
+  }
+  .ps-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(var(--safe-top, 18px) + 14px) 18px 12px;
+  }
+  .ps-cancel-btn,
+  .ps-custom-btn {
+    border: none;
+    background: transparent;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #64748B;
+    cursor: pointer;
+    padding: 6px 4px;
+  }
+  .ps-custom-btn {
+    color: #0F766E;
+    font-weight: 700;
+  }
+  .ps-title {
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #1E293B;
+    letter-spacing: -0.2px;
+  }
+
+  .ps-search-row {
+    padding: 4px 16px 10px;
+  }
+  .ps-search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 16px;
+    background: #ECECED;
+    border: 1px solid rgba(15, 23, 42, 0.04);
+  }
+  .ps-search-ico {
+    color: #94A3B8;
+    flex-shrink: 0;
+  }
+  .ps-search-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 15px;
+    font-weight: 500;
+    color: #0F172A;
+    outline: none;
+  }
+  .ps-clear-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: #E11D48;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .ps-filters-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 16px 12px;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+  .ps-filters-strip::-webkit-scrollbar { display: none; }
+  .ps-chip {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: none;
+    background: #EAEAEB;
+    color: #334155;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .ps-chip.active {
+    background: #1E293B;
+    color: #FFFFFF;
+  }
+
+  .ps-results-scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 16px 32px;
+  }
+  .ps-section-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.9px;
+    color: #94A3B8;
+    text-transform: uppercase;
+    margin: 10px 4px 8px;
+  }
+  .ps-list-card {
+    background: #FFFFFF;
+    border-radius: 22px;
+    padding: 6px 14px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+    margin-bottom: 14px;
+  }
+  .ps-item-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.05);
+    cursor: pointer;
+  }
+  .ps-item-row:last-child {
+    border-bottom: none;
+  }
+  .ps-item-row:active {
+    opacity: 0.72;
+  }
+  .ps-item-thumb-wrap {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #F8F9FA;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .ps-item-thumb {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+  .ps-item-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .ps-item-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #0F172A;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .ps-item-brand {
+    font-size: 12.5px;
+    color: #94A3B8;
+    margin-top: 2px;
+  }
+  .ps-item-radio {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.6px solid #CBD5E1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .ps-item-radio.added {
+    background: #16A34A;
+    border-color: #16A34A;
+    color: #FFFFFF;
+  }
+
+  /* Loading Skeleton */
+  .ps-skel-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.04);
+  }
+  .ps-skel-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #EEF2F6;
+    animation: skelPulse 1.2s ease-in-out infinite;
+  }
+  .ps-skel-lines { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+  .ps-skel-line {
+    height: 12px;
+    border-radius: 6px;
+    background: #EEF2F6;
+    animation: skelPulse 1.2s ease-in-out infinite;
+  }
+  .ps-skel-line.w70 { width: 72%; }
+  .ps-skel-line.w35 { width: 34%; height: 10px; }
+  @keyframes skelPulse {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+  }
+  .ps-empty-box {
+    background: #FFFFFF;
+    border-radius: 22px;
+    padding: 32px 20px;
+    text-align: center;
+    margin-top: 10px;
+  }
+  .ps-empty-title { font-size: 16px; font-weight: 700; color: #0F172A; }
+  .ps-empty-sub { font-size: 13px; color: #64748B; margin-top: 6px; line-height: 1.45; }
+
+  /* ---- Product Detail Screen (Studio 3D Bottle Stage like 17236.jpg) ---- */
+  .prod-detail-screen {
+    background: #EDF1F1 !important;
+    display: none;
+    flex-direction: column;
+  }
+  .prod-detail-screen.open {
+    display: flex !important;
+  }
+  .pd-scroll-body {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 104px;
+  }
+  .pd-studio-stage {
+    position: relative;
+    height: 310px;
+    margin: 4px 16px 14px;
+    border-radius: 28px;
+    background: linear-gradient(165deg, #E4EBEB 0%, #EEF3F3 58%, #E1E8E8 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 12px 28px rgba(15, 23, 42, 0.06);
+  }
+  .pd-studio-light {
+    position: absolute;
+    top: -40px;
+    left: -30px;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.72) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .pd-bottle-float {
+    position: relative;
+    z-index: 2;
+    height: 248px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pd-bottle-img {
+    max-width: 215px;
+    max-height: 242px;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+    filter: contrast(1.04) drop-shadow(0 14px 18px rgba(15, 23, 42, 0.16));
+  }
+  .pd-cast-shadow {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-22%) skewX(-28deg);
+    width: 175px;
+    height: 22px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 30% 50%, rgba(15, 23, 42, 0.28) 0%, rgba(15, 23, 42, 0.12) 52%, transparent 82%);
+    filter: blur(5px);
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .pd-info-card {
+    margin: 0 16px;
+    padding: 20px;
+    border-radius: 26px;
+    background: #FFFFFF;
+    box-shadow: 0 6px 22px rgba(15, 23, 42, 0.05);
+  }
+  .pd-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .pd-brand-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #F1F5F9;
+    color: #334155;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
+  .pd-cat-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #E6F7F4;
+    color: #0F766E;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .pd-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #0F172A;
+    line-height: 1.25;
+  }
+  .pd-desc {
+    font-size: 13.5px;
+    color: #64748B;
+    line-height: 1.5;
+    margin-top: 8px;
+  }
+  .pd-config-row {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .pd-cfg-lbl {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #64748B;
+    margin-bottom: 8px;
+  }
+  .pd-step-pills {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .pd-step-btn {
+    padding: 9px 4px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(15, 23, 42, 0.08);
+    background: #F8FAFC;
+    color: #475569;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pd-step-btn.active {
+    background: #E6F7F4;
+    border-color: #2AA89B;
+    color: #0F766E;
+  }
+  .pd-uses-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .pd-uses-sub {
+    font-size: 11.5px;
+    color: #94A3B8;
+  }
+  .pd-uses-input {
+    width: 78px;
+    height: 42px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(15, 23, 42, 0.10);
+    background: #F8FAFC;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 800;
+    color: #0F172A;
+    outline: none;
+  }
+  .pd-footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 12px 16px calc(var(--safe-bottom, 16px) + 12px);
+    background: rgba(237, 241, 241, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(15, 23, 42, 0.06);
+    z-index: 30;
+  }
+  .pd-add-btn {
+    width: 100% !important;
+    margin: 0 !important;
+    background: linear-gradient(135deg, #0F291E 0%, #1F635B 100%) !important;
+  }

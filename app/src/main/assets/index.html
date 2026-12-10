@@ -88,7 +88,7 @@
         <div class="screen-title">Shelf</div>
         <div class="screen-sub">Your visual product trophies</div>
       </div>
-      <button class="pill-btn" onclick="openCraftSheet()">+ Add</button>
+      <button class="pill-btn" onclick="openProductSearchScreen()">+ Add</button>
     </div>
     <div class="shelf-grid" id="shelfGrid"></div>
     <div class="section-kicker">Crystal Vault</div>
@@ -497,6 +497,12 @@
         <span class="absorbing-status" id="absorbingStatusText">Absorbing • 01:00</span>
       </div>
     </div>
+
+    <!-- V17 Preview-Only Locked Status Pill -->
+    <div class="ritual-preview-lock-bar" id="ritualPreviewLockBar" style="display:none;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span id="ritualPreviewLockText">Come back tomorrow</span>
+    </div>
   </div>
 </div>
 
@@ -597,7 +603,94 @@
   </div>
 </div>
 
-<!-- ================= FULL-SCREEN ADD PRODUCT (CRAFT VESSEL) ================= -->
+<!-- ================= V18 ONLINE PRODUCT SEARCH SCREEN ("Select a product") ================= -->
+<div class="sub-screen prod-search-screen" id="productSearchScreen">
+  <div class="ps-topbar">
+    <button class="ps-cancel-btn" onclick="closeProductSearchScreen()">cancel</button>
+    <div class="ps-title">Select a product</div>
+    <button class="ps-custom-btn" onclick="openCraftFromSearch()">Custom</button>
+  </div>
+
+  <div class="ps-search-row">
+    <div class="ps-search-box">
+      <svg class="ps-search-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="ps-search-input" id="prodSearchInput" type="text" placeholder="Search Minimalist, Cetaphil, Simple..." autocomplete="off" oninput="onProdSearchInput()" />
+      <button class="ps-clear-btn" id="prodSearchClearBtn" onclick="clearProdSearch()" style="display:none;" aria-label="Clear">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="ps-filters-strip" id="prodFilterChips">
+    <button class="ps-chip active" data-cat="popular" onclick="setProdSearchCat('popular')">Popular</button>
+    <button class="ps-chip" data-cat="cleanser" onclick="setProdSearchCat('cleanser')">Cleanser</button>
+    <button class="ps-chip" data-cat="serum" onclick="setProdSearchCat('serum')">Serum</button>
+    <button class="ps-chip" data-cat="moisturizer" onclick="setProdSearchCat('moisturizer')">Moisturizer</button>
+    <button class="ps-chip" data-cat="sunscreen" onclick="setProdSearchCat('sunscreen')">Sunscreen</button>
+    <button class="ps-chip" data-cat="exfoliant" onclick="setProdSearchCat('exfoliant')">Exfoliant</button>
+  </div>
+
+  <div class="ps-results-scroll" id="prodSearchResultsArea">
+    <!-- Populated dynamically with ON YOUR SHELF / NOT ON YOUR SHELF YET cards -->
+  </div>
+</div>
+
+<!-- ================= V18 PRODUCT DETAIL SCREEN (3D STUDIO BOTTLE STAGE) ================= -->
+<div class="sub-screen prod-detail-screen" id="productDetailScreen">
+  <div class="sub-topbar">
+    <button class="back-btn" onclick="closeProductDetailScreen()">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </button>
+    <div class="sub-title" id="pdHeaderBrand">Minimalist</div>
+    <div style="width:40px;"></div>
+  </div>
+
+  <div class="pd-scroll-body">
+    <!-- Studio-Lit 3D Physical Bottle Pedestal -->
+    <div class="pd-studio-stage">
+      <div class="pd-studio-light"></div>
+      <div class="pd-bottle-float">
+        <img id="pdBottleImg" class="pd-bottle-img" alt="Product Bottle" />
+      </div>
+      <div class="pd-cast-shadow"></div>
+    </div>
+
+    <div class="pd-info-card">
+      <div class="pd-meta-row">
+        <span class="pd-brand-pill" id="pdBrandTag">Minimalist</span>
+        <span class="pd-cat-pill" id="pdCatTag">Cleanser</span>
+      </div>
+      <div class="pd-title" id="pdTitle">Salicylic Acid + LHA 02% Cleanser</div>
+      <div class="pd-desc" id="pdDesc">Reduces sebum &amp; acne. Formulated for daily skincare rituals.</div>
+
+      <div class="pd-config-row">
+        <div class="pd-config-block">
+          <div class="pd-cfg-lbl">Ritual Step</div>
+          <div class="pd-step-pills" id="pdStepPills">
+            <button class="pd-step-btn" data-shape="pump" onclick="selectDetailShape('pump')">Cleanser</button>
+            <button class="pd-step-btn" data-shape="dropper" onclick="selectDetailShape('dropper')">Serum</button>
+            <button class="pd-step-btn" data-shape="jar" onclick="selectDetailShape('jar')">Moisturizer</button>
+            <button class="pd-step-btn" data-shape="tube" onclick="selectDetailShape('tube')">Sunscreen</button>
+          </div>
+        </div>
+
+        <div class="pd-uses-row">
+          <div>
+            <div class="pd-cfg-lbl" style="margin-bottom:2px;">Estimated Uses</div>
+            <div class="pd-uses-sub">Tracks bottle depletion on your Shelf</div>
+          </div>
+          <input class="pd-uses-input" id="pdUsesInput" type="number" min="5" max="365" value="60" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pd-footer">
+    <button class="btn-primary pd-add-btn" id="pdAddToShelfBtn" onclick="addDetailProductToShelf()">Add to Shelf</button>
+  </div>
+</div>
+
+<!-- ================= FULL-SCREEN ADD PRODUCT (CRAFT VESSEL V17 SPLIT) ================= -->
 <div class="sub-screen craft-screen" id="craftVesselScreen">
   <div class="sub-topbar">
     <button class="back-btn" onclick="closeCraftScreen()">
@@ -607,12 +700,31 @@
     <div style="width:40px;"></div>
   </div>
 
-  <div class="craft-preview-stage">
-    <div class="craft-preview-glow" id="craftPreviewGlow"></div>
-    <div class="craft-bottle-wrap" id="craftBottlePreview"></div>
-    <div class="craft-preview-caption" id="craftPreviewCaption">50% Liquid Preview</div>
+  <!-- Top Half Split: Left Live Bottle Preview | Right Product Info -->
+  <div class="craft-hero-split">
+    <div class="craft-split-left">
+      <div class="craft-preview-glow" id="craftPreviewGlow"></div>
+      <div class="craft-bottle-wrap" id="craftBottlePreview"></div>
+      <div class="craft-preview-caption" id="craftPreviewCaption">30 uses • 50% Preview</div>
+    </div>
+
+    <div class="craft-split-right">
+      <div class="craft-mini-field">
+        <label class="craft-mini-lbl">Product Name</label>
+        <input class="craft-mini-input" id="craftNameInp" placeholder="e.g., Vitamin C" oninput="updateCraftPreview()" />
+      </div>
+      <div class="craft-mini-field">
+        <label class="craft-mini-lbl">Use / Formula</label>
+        <input class="craft-mini-input" id="craftSubInp" placeholder="e.g., Brightening Serum" oninput="updateCraftPreview()" />
+      </div>
+      <div class="craft-mini-field">
+        <label class="craft-mini-lbl">Total Uses</label>
+        <input class="craft-mini-input" id="craftTargetInp" type="number" min="5" max="365" value="30" oninput="updateCraftPreview()" />
+      </div>
+    </div>
   </div>
 
+  <!-- Bottom Half Controls: Bottle Type + Liquid Color + Save -->
   <div class="craft-form-card">
     <label class="field-label" style="margin-top:0;">Bottle Type</label>
     <div class="craft-shape-grid" id="craftShapeGrid">
@@ -625,16 +737,7 @@
     <label class="field-label">Liquid Color</label>
     <div class="swatch-row" id="craftSwatches"></div>
 
-    <label class="field-label">Product Name</label>
-    <input class="field-input" id="craftNameInp" placeholder="e.g., Vitamin C Serum" oninput="updateCraftPreview()" />
-
-    <label class="field-label">Formula / Role</label>
-    <input class="field-input" id="craftSubInp" placeholder="e.g., Brightening Antioxidant" />
-
-    <label class="field-label">Total Uses in Bottle</label>
-    <input class="field-input" id="craftTargetInp" type="number" min="5" max="365" value="30" />
-
-    <button class="btn-primary" style="margin-top:20px;" onclick="saveCraftedVessel()">Place on Shelf</button>
+    <button class="btn-primary" style="margin-top:22px;" onclick="saveCraftedVessel()">Place on Shelf</button>
   </div>
 </div>
 
