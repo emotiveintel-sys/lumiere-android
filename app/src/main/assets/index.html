@@ -644,12 +644,24 @@
     <button class="ps-chip" data-cat="exfoliant" onclick="setProdSearchCat('exfoliant')">Exfoliant</button>
   </div>
 
+  <div class="ps-brands-strip" id="prodBrandChips">
+    <button class="ps-brand-chip" onclick="quickSearchBrand('Minimalist')">Minimalist</button>
+    <button class="ps-brand-chip" onclick="quickSearchBrand('Cetaphil')">Cetaphil</button>
+    <button class="ps-brand-chip" onclick="quickSearchBrand('Simple')">Simple</button>
+    <button class="ps-brand-chip" onclick="quickSearchBrand('CeraVe')">CeraVe</button>
+    <button class="ps-brand-chip" onclick="quickSearchBrand('Pilgrim')">Pilgrim</button>
+    <button class="ps-brand-chip" onclick="quickSearchBrand('Dot & Key')">Dot &amp; Key</button>
+    <button class="ps-brand-chip" onclick="quickSearchBrand('Bioderma')">Bioderma</button>
+    <button class="ps-brand-chip" onclick="quickSearchBrand('Cosrx')">Cosrx</button>
+    <button class="ps-brand-chip" onclick="quickSearchBrand('Re\'equil')">Re'equil</button>
+  </div>
+
   <div class="ps-results-scroll" id="prodSearchResultsArea"></div>
 </div>
 
-<!-- ================= V18 REAL PRODUCT DETAIL SCREEN ================= -->
+<!-- ================= V19 VERSATILE PRODUCT DETAIL SCREEN (FRAMELESS WHITE) ================= -->
 <div class="sub-screen prod-detail-screen" id="productDetailScreen">
-  <div class="sub-topbar">
+  <div class="pd-topbar">
     <button class="back-btn" onclick="closeProductDetailScreen()">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
     </button>
@@ -658,35 +670,46 @@
   </div>
 
   <div class="pd-scroll-body">
-    <div class="pd-img-card">
-      <img id="pdBottleImg" class="pd-real-img" alt="Product" />
+    <!-- Pure White Seamless Product Stage (Zero Box Edges) -->
+    <div class="pd-pure-stage">
+      <img id="pdBottleImg" class="pd-pure-img" alt="Product" />
     </div>
 
-    <div class="pd-info-card">
+    <div class="pd-info-sheet">
       <div class="pd-meta-row">
         <span class="pd-brand-pill" id="pdBrandTag">Brand</span>
         <span class="pd-cat-pill" id="pdCatTag">Skincare</span>
+        <span class="pd-size-pill" id="pdSizeTag" style="display:none;">100 ml</span>
       </div>
-      <div class="pd-title" id="pdTitle">Product Name</div>
-      <div class="pd-desc" id="pdDesc">Product description</div>
 
-      <div class="pd-config-row">
-        <div class="pd-config-block">
-          <div class="pd-cfg-lbl">Ritual Step</div>
-          <div class="pd-step-pills" id="pdStepPills">
-            <button class="pd-step-btn" data-shape="pump" onclick="selectDetailShape('pump')">Cleanser</button>
-            <button class="pd-step-btn" data-shape="dropper" onclick="selectDetailShape('dropper')">Serum</button>
-            <button class="pd-step-btn" data-shape="jar" onclick="selectDetailShape('jar')">Moisturizer</button>
-            <button class="pd-step-btn" data-shape="tube" onclick="selectDetailShape('tube')">Sunscreen</button>
+      <div class="pd-title" id="pdTitle">Product Name</div>
+
+      <!-- Auto-detected Key Actives / Highlights -->
+      <div class="pd-actives-row" id="pdActivesRow"></div>
+
+      <div class="pd-section-block">
+        <div class="pd-cfg-lbl">About This Product</div>
+        <div class="pd-desc" id="pdDesc">Product description</div>
+      </div>
+
+      <!-- Versatile Uses Stepper & Quick Presets -->
+      <div class="pd-section-block">
+        <div class="pd-uses-head">
+          <div>
+            <div class="pd-cfg-lbl" style="margin-bottom:2px;">Bottle Capacity (Uses)</div>
+            <div class="pd-uses-sub" id="pdEstEmptySub">Est. finishes in 60 days</div>
+          </div>
+          <div class="pd-stepper">
+            <button class="pd-step-op" onclick="stepDetailUses(-5)">−</button>
+            <input class="pd-uses-input" id="pdUsesInput" type="number" min="5" max="365" value="60" oninput="updateDetailEstSub()" />
+            <button class="pd-step-op" onclick="stepDetailUses(5)">+</button>
           </div>
         </div>
-
-        <div class="pd-uses-row">
-          <div>
-            <div class="pd-cfg-lbl" style="margin-bottom:2px;">Estimated Uses</div>
-            <div class="pd-uses-sub">Used to track uses left &amp; completion date</div>
-          </div>
-          <input class="pd-uses-input" id="pdUsesInput" type="number" min="5" max="365" value="60" />
+        <div class="pd-uses-presets">
+          <button class="pd-preset-chip" onclick="setDetailUses(30)">30 uses</button>
+          <button class="pd-preset-chip" onclick="setDetailUses(45)">45 uses</button>
+          <button class="pd-preset-chip" onclick="setDetailUses(60)">60 uses</button>
+          <button class="pd-preset-chip" onclick="setDetailUses(90)">90 uses</button>
         </div>
       </div>
     </div>
@@ -696,6 +719,9 @@
     <button class="btn-primary pd-add-btn" id="pdAddToShelfBtn" onclick="addDetailProductToShelf()">Add to Shelf</button>
   </div>
 </div>
+
+<!-- Hidden File Input for Long-Press Custom Product Photo -->
+<input type="file" id="customProductPhotoInput" accept="image/*" style="display:none;" onchange="handleCustomProductPhoto(event)" />
 
 <!-- ================= FULL-SCREEN ADD PRODUCT (CRAFT VESSEL V17 SPLIT) ================= -->
 <div class="sub-screen craft-screen" id="craftVesselScreen">

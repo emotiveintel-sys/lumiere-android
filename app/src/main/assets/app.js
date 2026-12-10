@@ -180,10 +180,10 @@ function applyCircadianTheme() {
   const t = computeNightBlend(now);
   const root = document.documentElement;
   root.style.setProperty('--circ-night', t.toFixed(3));
-  // Subtle warm sunny alabaster -> cool slate-indigo twilight
-  root.style.setProperty('--bg', lerpRGB([253, 250, 243], [228, 236, 246], t));
-  root.style.setProperty('--surface', lerpRGB([255, 253, 249], [242, 247, 253], t));
-  root.style.setProperty('--surface-soft', lerpRGB([249, 244, 234], [220, 231, 243], t));
+  // Faint warm sunny alabaster (Day) -> faint cool icy-slate mist (Night)
+  root.style.setProperty('--bg', lerpRGB([253, 250, 244], [236, 242, 249], t));
+  root.style.setProperty('--surface', lerpRGB([255, 255, 255], [248, 251, 255], t));
+  root.style.setProperty('--surface-soft', lerpRGB([248, 244, 236], [229, 237, 247], t));
   root.style.setProperty('--ink', lerpRGB([24, 22, 18], [15, 23, 42], t));
   root.style.setProperty('--ink-2', lerpRGB([92, 82, 68], [51, 65, 85], t));
   root.style.setProperty('--ink-3', lerpRGB([148, 136, 118], [100, 116, 139], t));
@@ -334,7 +334,7 @@ function renderHome() {
 
     carouselHtml += `
       <div class="hero-card hero-slide-card ${isPM ? 'night-mode' : ''} ${isPhaseDone ? 'is-completed' : ''} ${justWon ? 'just-won' : ''}" id="heroSlide_${i}">
-        <img src="${photoUrl}" class="hero-img ${isPM ? 'night-img-grade' : ''}" alt="${cardTitle}" />
+        <img src="${photoUrl}" class="hero-img" alt="${cardTitle}" />
         <div class="hero-scrim"></div>
         ${isPhaseDone ? `<div class="hero-done-tint"></div>` : ''}
         <div class="hero-content">
@@ -1684,7 +1684,13 @@ function renderShelf() {
         ? `${p.brand ? p.brand + ' • ' : ''}${p.category.replace(/^./, c => c.toUpperCase())}`
         : (p.sub || 'Daily Skincare');
       return `
-        <div class="shelf-row-card" onclick="openInspector('${p.id}')">
+        <div class="shelf-row-card"
+             onclick="handleShelfCardClick('${p.id}')"
+             onpointerdown="startShelfLongPress('active','${p.id}')"
+             onpointerup="cancelShelfLongPress()"
+             onpointerleave="cancelShelfLongPress()"
+             onpointercancel="cancelShelfLongPress()"
+             oncontextmenu="event.preventDefault();openShelfLongPressMenu('active','${p.id}')">
           <div class="shelf-row-img-box">
             ${renderProductThumb(p, 'sh_' + p.id)}
           </div>
@@ -1709,7 +1715,12 @@ function renderShelf() {
   if (vGrid) {
     vGrid.style.display = hasVault ? 'flex' : 'none';
     vGrid.innerHTML = hasVault ? state.vault.map((v, i) => `
-      <div class="shelf-row-card finished">
+      <div class="shelf-row-card finished"
+           onpointerdown="startShelfLongPress('vault','${i}')"
+           onpointerup="cancelShelfLongPress()"
+           onpointerleave="cancelShelfLongPress()"
+           onpointercancel="cancelShelfLongPress()"
+           oncontextmenu="event.preventDefault();openShelfLongPressMenu('vault','${i}')">
         <div class="shelf-row-img-box">${renderProductThumb({ ...v, count: v.target }, 'vt_' + i)}</div>
         <div class="shelf-row-info">
           <div class="shelf-row-name">${v.name}</div>
@@ -2162,7 +2173,7 @@ setInterval(() => {
 
 
 /* =========================================================
-   11. V18 ONLINE REAL-PRODUCT SEARCH & PRODUCT DETAIL SCREEN
+   11. V19 SHOPPING-GRADE SEARCH, VERSATILE DETAIL & LONG-PRESS EDIT
    ========================================================= */
 let prodSearchCat = 'popular';
 let prodSearchDebounce = null;
@@ -2170,8 +2181,148 @@ let prodSearchReqCounter = 0;
 let activeSearchReqId = '';
 let lastOnlineResults = [];
 let selectedDetailProduct = null;
-let selectedDetailShape = 'pump';
 
+/* ---- Long-Press (450ms) Menu for Shelf & Vault Products ---- */
+let shelfLpTimer = null;
+let shelfLpTriggered = false;
+let editingPhotoTarget = null; // { list: 'active'|'vault', key: id|index }
+
+function startShelfLongPress(listType, key) {
+  cancelShelfLongPress();
+  shelfLpTriggered = false;
+  shelfLpTimer = setTimeout(() => {
+    shelfLpTriggered = true;
+    haptic('success');
+    openShelfLongPressMenu(listType, key);
+  }, 460);
+}
+
+function cancelShelfLongPress() {
+  if (shelfLpTimer) {
+    clearTimeout(shelfLpTimer);
+    shelfLpTimer = null;
+  }
+}
+
+function handleShelfCardClick(id) {
+  if (shelfLpTriggered) {
+    shelfLpTriggered = false;
+    return;
+  }
+  openInspector(id);
+}
+
+function getShelfItemByRef(listType, key) {
+  if (listType === 'vault') return state.vault[Number(key)] || null;
+  return state.products.find(x => x.id === key) || null;
+}
+
+function openShelfLongPressMenu(listType, key) {
+  const item = getShelfItemByRef(listType, key);
+  if (!item) return;
+  openSheet(`
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+      <div class="insp-pure-thumb">${renderProductThumb(item, 'lp_' + key)}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:16px;font-weight:700;line-height:1.25;">${item.name}</div>
+        <div style="font-size:12px;color:var(--ink-3);margin-top:2px;">${item.brand || item.sub || 'Skincare'}</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn-secondary" onclick="openEditProductNameSheet('${listType}','${key}')">Edit Product Name</button>
+      <button class="btn-secondary" onclick="triggerCustomProductPhoto('${listType}','${key}')">Change Custom Photo</button>
+      <button class="btn-secondary" style="color:var(--red);" onclick="removeShelfItem('${listType}','${key}')">Remove Product</button>
+    </div>
+  `);
+}
+
+function openEditProductNameSheet(listType, key) {
+  const item = getShelfItemByRef(listType, key);
+  if (!item) return;
+  const safeVal = (item.name || '').replace(/"/g, '&quot;');
+  openSheet(`
+    <div style="font-size:17px;font-weight:700;margin-bottom:12px;">Edit Product Name</div>
+    <input class="field-input" id="editProdNameInp" value="${safeVal}" placeholder="Enter product name" />
+    <div style="display:flex;gap:8px;margin-top:16px;">
+      <button class="btn-secondary" onclick="closeSheet()">Cancel</button>
+      <button class="btn-primary" onclick="saveEditedProductName('${listType}','${key}')">Save</button>
+    </div>
+  `);
+  setTimeout(() => {
+    const inp = document.getElementById('editProdNameInp');
+    if (inp) { inp.focus(); inp.select(); }
+  }, 120);
+}
+
+function saveEditedProductName(listType, key) {
+  const item = getShelfItemByRef(listType, key);
+  const val = (document.getElementById('editProdNameInp')?.value || '').trim();
+  if (!item || !val) return;
+  item.name = val;
+  saveState();
+  closeSheet();
+  renderShelf();
+  renderHome();
+  showToast('Updated', 'Product name saved.');
+}
+
+function triggerCustomProductPhoto(listType, key) {
+  editingPhotoTarget = { listType, key };
+  closeSheet();
+  const inp = document.getElementById('customProductPhotoInput');
+  if (inp) {
+    inp.value = '';
+    inp.click();
+  }
+}
+
+function handleCustomProductPhoto(e) {
+  const file = e.target && e.target.files && e.target.files[0];
+  if (!file || !editingPhotoTarget) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 420;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+      const item = getShelfItemByRef(editingPhotoTarget.listType, editingPhotoTarget.key);
+      if (item) {
+        item.imageUrl = dataUrl;
+        saveState();
+        renderShelf();
+        showToast('Photo Updated', 'Custom product photo saved.');
+      }
+      editingPhotoTarget = null;
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeShelfItem(listType, key) {
+  if (listType === 'vault') {
+    state.vault.splice(Number(key), 1);
+  } else {
+    state.products = state.products.filter(x => x.id !== key);
+  }
+  saveState();
+  closeSheet();
+  renderShelf();
+  renderHome();
+  showToast('Removed', 'Product removed from your shelf.');
+}
+
+/* ---- Online Shopping Product Search ---- */
 function openProductSearchScreen() {
   haptic('light');
   prodSearchCat = 'popular';
@@ -2188,6 +2339,15 @@ function openProductSearchScreen() {
 
 function closeProductSearchScreen() {
   document.getElementById('productSearchScreen').classList.remove('open');
+}
+
+function quickSearchBrand(brandName) {
+  haptic('light');
+  const inp = document.getElementById('prodSearchInput');
+  if (inp) inp.value = brandName;
+  const clr = document.getElementById('prodSearchClearBtn');
+  if (clr) clr.style.display = 'flex';
+  triggerOnlineProductSearch(brandName);
 }
 
 function clearProdSearch() {
@@ -2214,7 +2374,7 @@ function onProdSearchInput() {
   const clr = document.getElementById('prodSearchClearBtn');
   if (clr) clr.style.display = q.length ? 'flex' : 'none';
   clearTimeout(prodSearchDebounce);
-  prodSearchDebounce = setTimeout(() => triggerOnlineProductSearch(q), 340);
+  prodSearchDebounce = setTimeout(() => triggerOnlineProductSearch(q), 320);
 }
 
 function renderProdSearchSkeleton() {
@@ -2229,7 +2389,7 @@ function renderProdSearchSkeleton() {
       </div>
     </div>
   `).join('');
-  area.innerHTML = `<div class="ps-section-kicker">SEARCHING ONLINE CATALOG...</div><div class="ps-list-card">${rows}</div>`;
+  area.innerHTML = `<div class="ps-section-kicker">SEARCHING SKINCARE CATALOG...</div><div class="ps-list-card">${rows}</div>`;
 }
 
 function triggerOnlineProductSearch(query) {
@@ -2240,21 +2400,22 @@ function triggerOnlineProductSearch(query) {
   if (window.AndroidBridge && window.AndroidBridge.searchOnlineProducts) {
     window.AndroidBridge.searchOnlineProducts(query || '', prodSearchCat || 'popular', reqId);
   } else {
-    const term = encodeURIComponent((query || 'minimalist skincare').trim());
-    fetch(`https://world.openbeautyfacts.org/cgi/search.pl?search_terms=${term}&search_simple=1&action=process&json=1&page_size=20&fields=code,product_name,brands,image_front_url,image_url,quantity,ingredients_text`)
+    // Direct web preview fallback using Minimalist storefront JSON
+    const q = encodeURIComponent((query || 'cleanser').trim());
+    fetch(`https://beminimalist.co/search/suggest.json?q=${q}&resources[type]=product&resources[limit]=16`)
       .then(r => r.json())
       .then(data => {
-        const items = (data.products || []).filter(p => p.product_name && (p.image_front_url || p.image_url)).map((p, i) => ({
-          id: 'obf_' + (p.code || i),
-          title: p.product_name.trim(),
-          brand: (p.brands || 'Skincare').split(',')[0].trim(),
-          image: (p.image_front_url || p.image_url).replace('http://', 'https://'),
-          description: p.quantity ? `Pack size: ${p.quantity}. ${p.ingredients_text || ''}`.slice(0, 220) : 'Verified skincare product.',
-          category: 'serum',
+        const prods = (data?.resources?.results?.products || []).map((p, i) => ({
+          id: 'web_' + (p.id || i),
+          title: p.title,
+          brand: p.vendor || 'Minimalist',
+          image: (p.image || '').startsWith('//') ? 'https:' + p.image : (p.image || ''),
+          description: (p.body || '').replace(/<[^>]*>/g, ' ').trim().slice(0, 260) || 'Skincare formulation.',
+          category: 'skincare',
           shape: 'dropper',
           uses: 45
         }));
-        window.onOnlineProductsResult(reqId, JSON.stringify(items));
+        window.onOnlineProductsResult(reqId, JSON.stringify(prods));
       })
       .catch(() => window.onOnlineProductsResult(reqId, '[]'));
   }
@@ -2281,7 +2442,7 @@ function renderOnlineSearchResults(items) {
     area.innerHTML = `
       <div class="ps-empty-box">
         <div class="ps-empty-title">No products found</div>
-        <div class="ps-empty-sub">Try searching a brand like "Minimalist", "Simple", "Cetaphil", "Pilgrim", or "Dot & Key".</div>
+        <div class="ps-empty-sub">Try searching a brand like "Minimalist", "Cetaphil", "Simple", "CeraVe", "Pilgrim", or "Bioderma".</div>
       </div>
     `;
     return;
@@ -2320,22 +2481,53 @@ function renderOnlineSearchResults(items) {
   area.innerHTML = htmlOut;
 }
 
+/* ---- Versatile Product Detail Screen (No Ritual Step Selector) ---- */
+function extractProductActives(text) {
+  const known = [
+    'Salicylic Acid', 'Niacinamide', 'Vitamin C', 'Hyaluronic Acid', 'Ceramides',
+    'Glycolic Acid', 'Retinol', 'Alpha Arbutin', 'Vitamin B5', 'LHA', 'Zinc',
+    'SPF 50', 'SPF 60', 'PA++++', 'Centella', 'Snail Mucin', 'Azelaic Acid', 'Peptides'
+  ];
+  const lower = (text || '').toLowerCase();
+  return known.filter(k => lower.includes(k.toLowerCase())).slice(0, 4);
+}
+
+function extractPackSize(text) {
+  const m = (text || '').match(/\b(\d+\s?(?:ml|g|gm|oz))\b/i);
+  return m ? m[1].replace(/\s+/, ' ') : '';
+}
+
 function openProductDetail(resultIdx) {
   const item = lastOnlineResults[resultIdx];
   if (!item) return;
   haptic('light');
   selectedDetailProduct = item;
-  selectedDetailShape = item.shape || 'dropper';
+
+  const fullText = (item.title || '') + ' ' + (item.description || '');
+  const packSize = extractPackSize(fullText);
+  const actives = extractProductActives(fullText);
 
   document.getElementById('pdHeaderBrand').textContent = item.brand || 'Product Details';
   document.getElementById('pdBrandTag').textContent = item.brand || 'Skincare';
   document.getElementById('pdCatTag').textContent = (item.category || 'Skincare').replace(/^./, c => c.toUpperCase());
+
+  const szEl = document.getElementById('pdSizeTag');
+  if (szEl) {
+    szEl.style.display = packSize ? 'inline-flex' : 'none';
+    if (packSize) szEl.textContent = packSize;
+  }
+
   document.getElementById('pdTitle').textContent = item.title || 'Skincare Product';
-  document.getElementById('pdDesc').textContent = item.description || 'Verified skincare product ready for your daily ritual.';
+  document.getElementById('pdDesc').textContent = item.description || 'Authentic skincare formulation ready for your daily ritual.';
   document.getElementById('pdBottleImg').src = item.image;
   document.getElementById('pdUsesInput').value = String(item.uses || 45);
+  updateDetailEstSub();
 
-  selectDetailShape(selectedDetailShape, false);
+  const actRow = document.getElementById('pdActivesRow');
+  if (actRow) {
+    actRow.style.display = actives.length ? 'flex' : 'none';
+    actRow.innerHTML = actives.map(a => `<span class="pd-active-chip">${a}</span>`).join('');
+  }
 
   const already = isProductOnShelf(item.title);
   const addBtn = document.getElementById('pdAddToShelfBtn');
@@ -2348,17 +2540,35 @@ function closeProductDetailScreen() {
   document.getElementById('productDetailScreen').classList.remove('open');
 }
 
-function selectDetailShape(shape, vibrate = true) {
-  selectedDetailShape = shape;
-  if (vibrate) haptic('light');
-  document.querySelectorAll('#pdStepPills .pd-step-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.shape === shape);
-  });
+function stepDetailUses(delta) {
+  const inp = document.getElementById('pdUsesInput');
+  if (!inp) return;
+  haptic('light');
+  const next = Math.min(365, Math.max(5, (Number(inp.value) || 45) + delta));
+  inp.value = String(next);
+  updateDetailEstSub();
+}
+
+function setDetailUses(val) {
+  const inp = document.getElementById('pdUsesInput');
+  if (!inp) return;
+  haptic('light');
+  inp.value = String(val);
+  updateDetailEstSub();
+}
+
+function updateDetailEstSub() {
+  const inp = document.getElementById('pdUsesInput');
+  const sub = document.getElementById('pdEstEmptySub');
+  if (!inp || !sub) return;
+  const uses = Math.max(5, Number(inp.value) || 45);
+  sub.textContent = `Est. finishes around ${formatShortEstDate(uses)}`;
 }
 
 function addDetailProductToShelf() {
   if (!selectedDetailProduct) return;
   const uses = Math.max(5, Number(document.getElementById('pdUsesInput')?.value) || selectedDetailProduct.uses || 45);
+  const autoShape = selectedDetailProduct.shape || 'dropper';
   const colorByShape = { pump: '#60A5FA', dropper: '#FBBF24', jar: '#94A3B8', tube: '#FB923C' };
   state.products.push({
     id: 'p_' + Date.now(),
@@ -2368,8 +2578,8 @@ function addDetailProductToShelf() {
     category: selectedDetailProduct.category || 'skincare',
     description: selectedDetailProduct.description || '',
     imageUrl: selectedDetailProduct.image,
-    shape: selectedDetailShape,
-    color: colorByShape[selectedDetailShape] || '#2AA89B',
+    shape: autoShape,
+    color: colorByShape[autoShape] || '#2AA89B',
     count: 0,
     target: uses,
     essential: false

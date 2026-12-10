@@ -3608,3 +3608,210 @@
     margin: 0 !important;
     background: linear-gradient(135deg, #0F291E 0%, #1F635B 100%) !important;
   }
+
+  /* =========================================================
+     V19: FRAMELESS WHITE PRODUCT RENDERING, NATURAL NIGHT PHOTOS & REFINED UI
+     ========================================================= */
+
+  /* 1. Never invert/darken hero photos at night — keep them 100% natural */
+  .hero-img.night-img-grade {
+    filter: none !important;
+  }
+  body.is-night-clock .hero-slide-card .hero-scrim {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.08) 0%, rgba(15, 23, 42, 0.24) 50%, rgba(15, 23, 42, 0.72) 100%) !important;
+  }
+
+  /* 2. Frameless Seamless Product Images on Pure White (Zero Box Edges) */
+  .shelf-row-card {
+    background: #FFFFFF !important;
+    border: 1px solid rgba(15, 23, 42, 0.05) !important;
+    padding: 14px !important;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .shelf-row-img-box {
+    width: 80px !important;
+    height: 80px !important;
+    background: #FFFFFF !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 2px !important;
+  }
+  .shelf-real-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+  .insp-real-thumb,
+  .insp-pure-thumb {
+    width: 78px;
+    height: 78px;
+    background: #FFFFFF !important;
+    border: none !important;
+    padding: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .ps-item-thumb-wrap {
+    width: 52px !important;
+    height: 52px !important;
+    background: #FFFFFF !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 2px !important;
+  }
+  .ps-item-thumb {
+    mix-blend-mode: multiply;
+  }
+
+  /* 3. Brand Quick-Chips on Search Screen */
+  .ps-brands-strip {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 0 16px 12px;
+    scrollbar-width: none;
+    flex-shrink: 0;
+  }
+  .ps-brands-strip::-webkit-scrollbar { display: none; }
+  .ps-brand-chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: #FFFFFF;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .ps-brand-chip:active {
+    background: #E6F7F4;
+    border-color: #2AA89B;
+    color: #0F766E;
+  }
+
+  /* 4. Versatile Frameless Product Detail Screen */
+  .prod-detail-screen {
+    background: #FFFFFF !important;
+  }
+  .pd-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(var(--safe-top, 18px) + 10px) 16px 8px;
+    background: #FFFFFF;
+  }
+  .pd-pure-stage {
+    width: 100%;
+    height: 290px;
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 28px;
+  }
+  .pd-pure-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+  .pd-info-sheet {
+    background: #F7F9FA;
+    border-radius: 28px 28px 0 0;
+    padding: 22px 18px 24px;
+    min-height: calc(100vh - 340px);
+    box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.04);
+  }
+  .pd-size-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .pd-actives-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .pd-active-chip {
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #E6F7F4;
+    color: #0F766E;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .pd-section-block {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 20px;
+    background: #FFFFFF;
+    border: 1px solid rgba(15, 23, 42, 0.04);
+  }
+  .pd-uses-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .pd-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #F1F5F9;
+    padding: 4px;
+    border-radius: 14px;
+  }
+  .pd-step-op {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: none;
+    background: #FFFFFF;
+    color: #0F172A;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
+  .pd-stepper .pd-uses-input {
+    width: 54px;
+    height: 34px;
+    border: none;
+    background: transparent;
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .pd-uses-presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .pd-preset-chip {
+    padding: 7px 4px;
+    border-radius: 10px;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    background: #F8FAFC;
+    color: #475569;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pd-preset-chip:active {
+    background: #E6F7F4;
+    border-color: #2AA89B;
+    color: #0F766E;
+  }
+  .pd-footer {
+    background: rgba(247, 249, 250, 0.94) !important;
+  }
