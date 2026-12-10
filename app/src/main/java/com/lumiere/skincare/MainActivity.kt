@@ -13,8 +13,6 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Base64
 import android.webkit.*
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
@@ -46,6 +44,8 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+private class ShopSource(val brand: String, val host: String, val keys: List<String>)
 
 class MainActivity : ComponentActivity() {
 
@@ -408,7 +408,6 @@ class MainActivity : ComponentActivity() {
         }
 
 
-        private class ShopSource(val brand: String, val host: String, val keys: List<String>)
         private val searchExecutor = Executors.newCachedThreadPool()
 
         @JavascriptInterface
