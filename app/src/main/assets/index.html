@@ -86,13 +86,27 @@
     <div class="screen-header">
       <div>
         <div class="screen-title">Shelf</div>
-        <div class="screen-sub">Your visual product trophies</div>
+        <div class="screen-sub" id="shelfCountSub">Your skincare collection</div>
       </div>
-      <button class="pill-btn" onclick="openCraftSheet()">+ Add</button>
+      <button class="pill-btn shelf-top-add-btn" id="shelfTopAddBtn" style="display:none;" onclick="openProductSearchScreen()">+ Add Product</button>
     </div>
-    <div class="shelf-grid" id="shelfGrid"></div>
-    <div class="section-kicker">Crystal Vault</div>
-    <div class="shelf-grid" id="vaultGrid"></div>
+
+    <!-- Empty Shelf State: Large Centered Add Product CTA -->
+    <div class="shelf-empty-center" id="shelfEmptyState">
+      <button class="shelf-big-add-card" onclick="openProductSearchScreen()">
+        <div class="shelf-big-plus">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </div>
+        <div class="shelf-big-title">Add Product</div>
+        <div class="shelf-big-sub">Search real skincare products and build your personal shelf</div>
+      </button>
+    </div>
+
+    <!-- Vertical Product List (One Product After Another) -->
+    <div class="shelf-vertical-list" id="shelfGrid"></div>
+
+    <div class="section-kicker" id="vaultSectionKicker" style="display:none;">Finished Products</div>
+    <div class="shelf-vertical-list" id="vaultGrid" style="display:none;"></div>
   </section>
 
   <!-- ================= TAB 3: HISTORY ================= -->
@@ -600,6 +614,86 @@
   <!-- Fixed Bottom Action Bar -->
   <div class="complete-footer">
     <button class="btn-primary complete-finish-btn" onclick="finishAndCloseRitual()">Finish</button>
+  </div>
+</div>
+
+<!-- ================= V18 ONLINE PRODUCT SEARCH SCREEN ("Select a product") ================= -->
+<div class="sub-screen prod-search-screen" id="productSearchScreen">
+  <div class="ps-topbar">
+    <button class="ps-cancel-btn" onclick="closeProductSearchScreen()">cancel</button>
+    <div class="ps-title">Select a product</div>
+    <div style="width:52px;"></div>
+  </div>
+
+  <div class="ps-search-row">
+    <div class="ps-search-box">
+      <svg class="ps-search-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="ps-search-input" id="prodSearchInput" type="text" placeholder="Search Minimalist, Cetaphil, Simple..." autocomplete="off" oninput="onProdSearchInput()" />
+      <button class="ps-clear-btn" id="prodSearchClearBtn" onclick="clearProdSearch()" style="display:none;" aria-label="Clear">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="ps-filters-strip" id="prodFilterChips">
+    <button class="ps-chip active" data-cat="popular" onclick="setProdSearchCat('popular')">Popular</button>
+    <button class="ps-chip" data-cat="cleanser" onclick="setProdSearchCat('cleanser')">Cleanser</button>
+    <button class="ps-chip" data-cat="serum" onclick="setProdSearchCat('serum')">Serum</button>
+    <button class="ps-chip" data-cat="moisturizer" onclick="setProdSearchCat('moisturizer')">Moisturizer</button>
+    <button class="ps-chip" data-cat="sunscreen" onclick="setProdSearchCat('sunscreen')">Sunscreen</button>
+    <button class="ps-chip" data-cat="exfoliant" onclick="setProdSearchCat('exfoliant')">Exfoliant</button>
+  </div>
+
+  <div class="ps-results-scroll" id="prodSearchResultsArea"></div>
+</div>
+
+<!-- ================= V18 REAL PRODUCT DETAIL SCREEN ================= -->
+<div class="sub-screen prod-detail-screen" id="productDetailScreen">
+  <div class="sub-topbar">
+    <button class="back-btn" onclick="closeProductDetailScreen()">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </button>
+    <div class="sub-title" id="pdHeaderBrand">Product Details</div>
+    <div style="width:40px;"></div>
+  </div>
+
+  <div class="pd-scroll-body">
+    <div class="pd-img-card">
+      <img id="pdBottleImg" class="pd-real-img" alt="Product" />
+    </div>
+
+    <div class="pd-info-card">
+      <div class="pd-meta-row">
+        <span class="pd-brand-pill" id="pdBrandTag">Brand</span>
+        <span class="pd-cat-pill" id="pdCatTag">Skincare</span>
+      </div>
+      <div class="pd-title" id="pdTitle">Product Name</div>
+      <div class="pd-desc" id="pdDesc">Product description</div>
+
+      <div class="pd-config-row">
+        <div class="pd-config-block">
+          <div class="pd-cfg-lbl">Ritual Step</div>
+          <div class="pd-step-pills" id="pdStepPills">
+            <button class="pd-step-btn" data-shape="pump" onclick="selectDetailShape('pump')">Cleanser</button>
+            <button class="pd-step-btn" data-shape="dropper" onclick="selectDetailShape('dropper')">Serum</button>
+            <button class="pd-step-btn" data-shape="jar" onclick="selectDetailShape('jar')">Moisturizer</button>
+            <button class="pd-step-btn" data-shape="tube" onclick="selectDetailShape('tube')">Sunscreen</button>
+          </div>
+        </div>
+
+        <div class="pd-uses-row">
+          <div>
+            <div class="pd-cfg-lbl" style="margin-bottom:2px;">Estimated Uses</div>
+            <div class="pd-uses-sub">Used to track uses left &amp; completion date</div>
+          </div>
+          <input class="pd-uses-input" id="pdUsesInput" type="number" min="5" max="365" value="60" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pd-footer">
+    <button class="btn-primary pd-add-btn" id="pdAddToShelfBtn" onclick="addDetailProductToShelf()">Add to Shelf</button>
   </div>
 </div>
 

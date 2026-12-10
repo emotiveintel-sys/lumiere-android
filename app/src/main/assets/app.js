@@ -29,16 +29,12 @@ function toDateKey(d) {
 function makeDefaultState() {
   return {
     createdDate: toDateKey(new Date()),
-    products: [
-      { id: 'p1', name: 'Velvet Cleanser', sub: 'Gentle Amino Wash', shape: 'pump', color: '#60A5FA', count: 0, target: 30, essential: true },
-      { id: 'p2', name: 'Niacinamide 10%', sub: 'Pore & Glow Serum', shape: 'dropper', color: '#FBBF24', count: 0, target: 30, essential: false },
-      { id: 'p3', name: 'Ceramide Cloud', sub: 'Barrier Moisturizer', shape: 'jar', color: '#94A3B8', count: 0, target: 30, essential: true },
-      { id: 'p4', name: 'Solar Shield', sub: 'Invisible SPF 50+', shape: 'tube', color: '#FB923C', count: 0, target: 30, essential: false }
-    ],
+    products: [],
     vault: [],
     logs: [],
-    lastAM: ['p1', 'p2', 'p3', 'p4'],
-    lastPM: ['p1', 'p2', 'p3'],
+    lastAM: [],
+    lastPM: [],
+    v18EmptyMigrated: true,
     water: { goalLiters: 2, stepMl: 200, daily: {} },
     profile: { name: '', age: 18, gender: 'Male', skinType: 'Oily', customPhoto: '' },
     reminders: [
@@ -60,8 +56,16 @@ function loadState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       const def = makeDefaultState();
+      let prods = Array.isArray(parsed.products) ? parsed.products : [];
+      if (!parsed.v18EmptyMigrated) {
+        const defaultIds = new Set(['p1', 'p2', 'p3', 'p4']);
+        const onlyOldDefaults = prods.length > 0 && prods.every(p => defaultIds.has(p.id) && !p.imageUrl);
+        if (onlyOldDefaults) prods = [];
+      }
       return {
         ...def, ...parsed,
+        products: prods,
+        v18EmptyMigrated: true,
         water: { ...def.water, ...(parsed.water || {}) },
         profile: { ...def.profile, ...(parsed.profile || {}) },
         reminders: Array.isArray(parsed.reminders) && parsed.reminders.length === 4 ? parsed.reminders : def.reminders
@@ -784,7 +788,7 @@ function renderSelectorVerticalList() {
     return `
       <div class="v-vessel-card ${sel ? 'selected' : ''}" onclick="toggleSelectVessel('${p.id}')">
         <div class="v-order-circle">${sel ? idx + 1 : ''}</div>
-        <div class="v-vessel-thumb">${buildBottleSVG(p, 'vsel_' + p.id)}</div>
+        <div class="v-vessel-thumb">${renderProductThumb(p, 'vsel_' + p.id)}</div>
         <div class="v-vessel-info">
           <div class="v-vessel-name">${p.name}</div>
           <div class="v-vessel-desc">${p.sub}</div>
@@ -1651,28 +1655,96 @@ function formatShortEstDate(daysAhead) {
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
+function renderProductThumb(p, uid) {
+  if (p && p.imageUrl) {
+    return `<img src="${p.imageUrl}" class="shelf-real-img" alt="${(p.name || '').replace(/"/g, '')}" loading="lazy" />`;
+  }
+  return buildBottleSVG(p, uid);
+}
+
 function renderShelf() {
-  document.getElementById('shelfGrid').innerHTML = state.products.map(p => {
-    const usesLeft = Math.max(0, p.target - p.count);
-    const isEmpty = usesLeft === 0;
-    const estLabel = isEmpty ? 'Empty' : `Est. ${formatShortEstDate(usesLeft)}`;
-    return `<div class="bottle-card" onclick="openInspector('${p.id}')">
-      <div class="bottle-est-pill ${isEmpty ? 'empty' : ''}">${estLabel}</div>
-      <div class="bottle-stage">${buildBottleSVG(p, 'sh_' + p.id)}</div>
-      <div class="bottle-name">${p.name}</div>
-      <div class="bottle-count">${isEmpty ? 'Finished • Tap to vault' : `${usesLeft} uses left`}</div>
-    </div>`;
-  }).join('');
+  const hasProducts = state.products && state.products.length > 0;
+  const emptyEl = document.getElementById('shelfEmptyState');
+  const topAddBtn = document.getElementById('shelfTopAddBtn');
+  const gridEl = document.getElementById('shelfGrid');
+  const subEl = document.getElementById('shelfCountSub');
+
+  if (emptyEl) emptyEl.style.display = hasProducts ? 'none' : 'flex';
+  if (topAddBtn) topAddBtn.style.display = hasProducts ? 'inline-flex' : 'none';
+  if (subEl) subEl.textContent = hasProducts ? `${state.products.length} product${state.products.length === 1 ? '' : 's'} on your shelf` : 'Your skincare collection';
+
+  if (gridEl) {
+    gridEl.style.display = hasProducts ? 'flex' : 'none';
+    gridEl.innerHTML = state.products.map(p => {
+      const usesLeft = Math.max(0, p.target - p.count);
+      const isEmpty = usesLeft === 0;
+      const pctLeft = Math.round((usesLeft / Math.max(1, p.target)) * 100);
+      const estLabel = isEmpty ? 'Finished' : `Est. ${formatShortEstDate(usesLeft)}`;
+      const useText = p.category
+        ? `${p.brand ? p.brand + ' • ' : ''}${p.category.replace(/^./, c => c.toUpperCase())}`
+        : (p.sub || 'Daily Skincare');
+      return `
+        <div class="shelf-row-card" onclick="openInspector('${p.id}')">
+          <div class="shelf-row-img-box">
+            ${renderProductThumb(p, 'sh_' + p.id)}
+          </div>
+          <div class="shelf-row-info">
+            <div class="shelf-row-name">${p.name}</div>
+            <div class="shelf-row-use">${useText}</div>
+            <div class="shelf-row-bar"><div class="shelf-row-bar-fill" style="width:${pctLeft}%;"></div></div>
+            <div class="shelf-row-meta">
+              <span class="shelf-row-uses ${isEmpty ? 'empty' : ''}">${isEmpty ? '0 uses left' : `${usesLeft} uses left`}</span>
+              <span class="shelf-row-est">${estLabel}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const vKicker = document.getElementById('vaultSectionKicker');
   const vGrid = document.getElementById('vaultGrid');
-  vGrid.innerHTML = !state.vault.length
-    ? `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--ink-3);font-size:13px;">Fill any active bottle to 100% to seal it in your Crystal Vault.</div>`
-    : state.vault.map((v, i) => `<div class="bottle-card"><div class="bottle-pct-pill full">SEALED</div><div class="bottle-stage">${buildBottleSVG({ ...v, count: v.target }, 'vt_' + i)}</div><div class="bottle-name">${v.name}</div><div class="bottle-count">${v.completedOn}</div></div>`).join('');
+  const hasVault = state.vault && state.vault.length > 0;
+  if (vKicker) vKicker.style.display = hasVault ? 'block' : 'none';
+  if (vGrid) {
+    vGrid.style.display = hasVault ? 'flex' : 'none';
+    vGrid.innerHTML = hasVault ? state.vault.map((v, i) => `
+      <div class="shelf-row-card finished">
+        <div class="shelf-row-img-box">${renderProductThumb({ ...v, count: v.target }, 'vt_' + i)}</div>
+        <div class="shelf-row-info">
+          <div class="shelf-row-name">${v.name}</div>
+          <div class="shelf-row-use">${v.brand || v.sub || 'Skincare'}</div>
+          <div class="shelf-row-meta">
+            <span class="shelf-row-uses">Finished</span>
+            <span class="shelf-row-est">${v.completedOn || ''}</span>
+          </div>
+        </div>
+      </div>
+    `).join('') : '';
+  }
 }
 
 function openInspector(id) {
   const p = state.products.find(x => x.id === id); if (!p) return;
-  const isFull = p.count >= p.target;
-  openSheet(`<div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;"><div style="width:76px;height:112px;flex-shrink:0;">${buildBottleSVG(p, 'in_' + p.id)}</div><div><div style="font-size:18px;font-weight:700;">${p.name}</div><div style="font-size:13px;color:var(--ink-3);margin-top:2px;">${p.sub}</div><div style="font-size:13px;font-weight:600;margin-top:8px;">${p.count} / ${p.target} rituals completed</div></div></div>${isFull ? `<button class="btn-primary" style="margin-bottom:8px;" onclick="graduateToVault('${p.id}')">Seal in Crystal Vault</button>` : ''}<div style="display:flex;gap:8px;"><button class="btn-secondary" style="color:var(--red);" onclick="state.products=state.products.filter(x=>x.id!=='${p.id}');saveState();closeSheet();renderShelf();renderHome();">Remove</button><button class="btn-secondary" onclick="closeSheet()">Done</button></div>`);
+  const usesLeft = Math.max(0, p.target - p.count);
+  const isFull = usesLeft === 0;
+  const estStr = isFull ? 'Finished' : `Est. ${formatShortEstDate(usesLeft)}`;
+  openSheet(`
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+      <div class="insp-real-thumb">${renderProductThumb(p, 'in_' + p.id)}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:17px;font-weight:700;line-height:1.25;">${p.name}</div>
+        <div style="font-size:12.5px;color:var(--ink-3);margin-top:3px;">${p.brand || p.sub || 'Skincare'}</div>
+        <div style="font-size:13px;font-weight:700;color:var(--teal);margin-top:8px;">${usesLeft} uses left • ${estStr}</div>
+      </div>
+    </div>
+    ${p.description ? `<div style="font-size:12.5px;color:var(--ink-2);line-height:1.5;margin-bottom:16px;">${p.description}</div>` : ''}
+    ${isFull ? `<button class="btn-primary" style="margin-bottom:8px;" onclick="graduateToVault('${p.id}')">Move to Finished</button>` : ''}
+    <div style="display:flex;gap:8px;">
+      <button class="btn-secondary" style="color:var(--red);" onclick="state.products=state.products.filter(x=>x.id!=='${p.id}');saveState();closeSheet();renderShelf();renderHome();">Remove</button>
+      <button class="btn-secondary" onclick="closeSheet()">Done</button>
+    </div>
+  `);
 }
 function graduateToVault(id) {
   const p = state.products.find(x => x.id === id); if (!p) return;
@@ -2087,3 +2159,226 @@ setInterval(() => {
   applyCircadianTheme();
   if (prev !== activePhase) renderHome();
 }, 60000);
+
+
+/* =========================================================
+   11. V18 ONLINE REAL-PRODUCT SEARCH & PRODUCT DETAIL SCREEN
+   ========================================================= */
+let prodSearchCat = 'popular';
+let prodSearchDebounce = null;
+let prodSearchReqCounter = 0;
+let activeSearchReqId = '';
+let lastOnlineResults = [];
+let selectedDetailProduct = null;
+let selectedDetailShape = 'pump';
+
+function openProductSearchScreen() {
+  haptic('light');
+  prodSearchCat = 'popular';
+  const inp = document.getElementById('prodSearchInput');
+  if (inp) inp.value = '';
+  const clr = document.getElementById('prodSearchClearBtn');
+  if (clr) clr.style.display = 'none';
+  document.querySelectorAll('#prodFilterChips .ps-chip').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.cat === 'popular');
+  });
+  document.getElementById('productSearchScreen').classList.add('open');
+  triggerOnlineProductSearch('');
+}
+
+function closeProductSearchScreen() {
+  document.getElementById('productSearchScreen').classList.remove('open');
+}
+
+function clearProdSearch() {
+  const inp = document.getElementById('prodSearchInput');
+  if (inp) { inp.value = ''; inp.focus(); }
+  const clr = document.getElementById('prodSearchClearBtn');
+  if (clr) clr.style.display = 'none';
+  triggerOnlineProductSearch('');
+}
+
+function setProdSearchCat(cat) {
+  prodSearchCat = cat;
+  haptic('light');
+  document.querySelectorAll('#prodFilterChips .ps-chip').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.cat === cat);
+  });
+  const q = (document.getElementById('prodSearchInput')?.value || '').trim();
+  triggerOnlineProductSearch(q);
+}
+
+function onProdSearchInput() {
+  const inp = document.getElementById('prodSearchInput');
+  const q = (inp ? inp.value : '').trim();
+  const clr = document.getElementById('prodSearchClearBtn');
+  if (clr) clr.style.display = q.length ? 'flex' : 'none';
+  clearTimeout(prodSearchDebounce);
+  prodSearchDebounce = setTimeout(() => triggerOnlineProductSearch(q), 340);
+}
+
+function renderProdSearchSkeleton() {
+  const area = document.getElementById('prodSearchResultsArea');
+  if (!area) return;
+  const rows = Array.from({ length: 6 }).map(() => `
+    <div class="ps-skel-row">
+      <div class="ps-skel-thumb"></div>
+      <div class="ps-skel-lines">
+        <div class="ps-skel-line w70"></div>
+        <div class="ps-skel-line w35"></div>
+      </div>
+    </div>
+  `).join('');
+  area.innerHTML = `<div class="ps-section-kicker">SEARCHING ONLINE CATALOG...</div><div class="ps-list-card">${rows}</div>`;
+}
+
+function triggerOnlineProductSearch(query) {
+  const reqId = 'req_' + (++prodSearchReqCounter);
+  activeSearchReqId = reqId;
+  renderProdSearchSkeleton();
+
+  if (window.AndroidBridge && window.AndroidBridge.searchOnlineProducts) {
+    window.AndroidBridge.searchOnlineProducts(query || '', prodSearchCat || 'popular', reqId);
+  } else {
+    const term = encodeURIComponent((query || 'minimalist skincare').trim());
+    fetch(`https://world.openbeautyfacts.org/cgi/search.pl?search_terms=${term}&search_simple=1&action=process&json=1&page_size=20&fields=code,product_name,brands,image_front_url,image_url,quantity,ingredients_text`)
+      .then(r => r.json())
+      .then(data => {
+        const items = (data.products || []).filter(p => p.product_name && (p.image_front_url || p.image_url)).map((p, i) => ({
+          id: 'obf_' + (p.code || i),
+          title: p.product_name.trim(),
+          brand: (p.brands || 'Skincare').split(',')[0].trim(),
+          image: (p.image_front_url || p.image_url).replace('http://', 'https://'),
+          description: p.quantity ? `Pack size: ${p.quantity}. ${p.ingredients_text || ''}`.slice(0, 220) : 'Verified skincare product.',
+          category: 'serum',
+          shape: 'dropper',
+          uses: 45
+        }));
+        window.onOnlineProductsResult(reqId, JSON.stringify(items));
+      })
+      .catch(() => window.onOnlineProductsResult(reqId, '[]'));
+  }
+}
+
+window.onOnlineProductsResult = function (reqId, jsonStr) {
+  if (reqId !== activeSearchReqId) return;
+  let items = [];
+  try { items = JSON.parse(jsonStr || '[]'); } catch (e) { items = []; }
+  lastOnlineResults = Array.isArray(items) ? items : [];
+  renderOnlineSearchResults(lastOnlineResults);
+};
+
+function isProductOnShelf(title) {
+  const norm = (title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return state.products.some(p => (p.name || '').toLowerCase().replace(/[^a-z0-9]/g, '') === norm);
+}
+
+function renderOnlineSearchResults(items) {
+  const area = document.getElementById('prodSearchResultsArea');
+  if (!area) return;
+
+  if (!items.length) {
+    area.innerHTML = `
+      <div class="ps-empty-box">
+        <div class="ps-empty-title">No products found</div>
+        <div class="ps-empty-sub">Try searching a brand like "Minimalist", "Simple", "Cetaphil", "Pilgrim", or "Dot & Key".</div>
+      </div>
+    `;
+    return;
+  }
+
+  const onShelf = [];
+  const notOnShelf = [];
+  items.forEach((item, idx) => {
+    const entry = { ...item, _idx: idx };
+    if (isProductOnShelf(item.title)) onShelf.push(entry);
+    else notOnShelf.push(entry);
+  });
+
+  const buildRows = (list, added) => list.map(item => `
+    <div class="ps-item-row" onclick="openProductDetail(${item._idx})">
+      <div class="ps-item-thumb-wrap">
+        <img src="${item.image}" class="ps-item-thumb" alt="" loading="lazy" />
+      </div>
+      <div class="ps-item-info">
+        <div class="ps-item-title">${item.title}</div>
+        <div class="ps-item-brand">${item.brand}</div>
+      </div>
+      <div class="ps-item-radio ${added ? 'added' : ''}">
+        ${added ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+      </div>
+    </div>
+  `).join('');
+
+  let htmlOut = '';
+  if (onShelf.length) {
+    htmlOut += `<div class="ps-section-kicker">ON YOUR SHELF</div><div class="ps-list-card">${buildRows(onShelf, true)}</div>`;
+  }
+  if (notOnShelf.length) {
+    htmlOut += `<div class="ps-section-kicker">NOT ON YOUR SHELF YET</div><div class="ps-list-card">${buildRows(notOnShelf, false)}</div>`;
+  }
+  area.innerHTML = htmlOut;
+}
+
+function openProductDetail(resultIdx) {
+  const item = lastOnlineResults[resultIdx];
+  if (!item) return;
+  haptic('light');
+  selectedDetailProduct = item;
+  selectedDetailShape = item.shape || 'dropper';
+
+  document.getElementById('pdHeaderBrand').textContent = item.brand || 'Product Details';
+  document.getElementById('pdBrandTag').textContent = item.brand || 'Skincare';
+  document.getElementById('pdCatTag').textContent = (item.category || 'Skincare').replace(/^./, c => c.toUpperCase());
+  document.getElementById('pdTitle').textContent = item.title || 'Skincare Product';
+  document.getElementById('pdDesc').textContent = item.description || 'Verified skincare product ready for your daily ritual.';
+  document.getElementById('pdBottleImg').src = item.image;
+  document.getElementById('pdUsesInput').value = String(item.uses || 45);
+
+  selectDetailShape(selectedDetailShape, false);
+
+  const already = isProductOnShelf(item.title);
+  const addBtn = document.getElementById('pdAddToShelfBtn');
+  if (addBtn) addBtn.textContent = already ? 'Add Another to Shelf' : 'Add to Shelf';
+
+  document.getElementById('productDetailScreen').classList.add('open');
+}
+
+function closeProductDetailScreen() {
+  document.getElementById('productDetailScreen').classList.remove('open');
+}
+
+function selectDetailShape(shape, vibrate = true) {
+  selectedDetailShape = shape;
+  if (vibrate) haptic('light');
+  document.querySelectorAll('#pdStepPills .pd-step-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.shape === shape);
+  });
+}
+
+function addDetailProductToShelf() {
+  if (!selectedDetailProduct) return;
+  const uses = Math.max(5, Number(document.getElementById('pdUsesInput')?.value) || selectedDetailProduct.uses || 45);
+  const colorByShape = { pump: '#60A5FA', dropper: '#FBBF24', jar: '#94A3B8', tube: '#FB923C' };
+  state.products.push({
+    id: 'p_' + Date.now(),
+    name: selectedDetailProduct.title,
+    sub: selectedDetailProduct.brand || 'Skincare',
+    brand: selectedDetailProduct.brand || 'Skincare',
+    category: selectedDetailProduct.category || 'skincare',
+    description: selectedDetailProduct.description || '',
+    imageUrl: selectedDetailProduct.image,
+    shape: selectedDetailShape,
+    color: colorByShape[selectedDetailShape] || '#2AA89B',
+    count: 0,
+    target: uses,
+    essential: false
+  });
+  saveState();
+  haptic('success');
+  closeProductDetailScreen();
+  closeProductSearchScreen();
+  renderShelf();
+  renderHome();
+  showToast('Added to Shelf', `${selectedDetailProduct.title} added.`);
+}

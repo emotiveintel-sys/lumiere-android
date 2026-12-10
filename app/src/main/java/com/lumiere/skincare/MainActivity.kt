@@ -13,6 +13,18 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Base64
 import android.webkit.*
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -112,6 +124,7 @@ class MainActivity : ComponentActivity() {
                 useWideViewPort = true
                 loadWithOverviewMode = true
                 cacheMode = WebSettings.LOAD_DEFAULT
+                mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             }
         }
 
@@ -391,6 +404,256 @@ class MainActivity : ComponentActivity() {
                 webView.post {
                     webView.evaluateJavascript("window.onAccountDeleted && window.onAccountDeleted();", null)
                 }
+            }
+        }
+
+
+        private class ShopSource(val brand: String, val host: String, val keys: List<String>)
+        private val searchExecutor = Executors.newCachedThreadPool()
+
+        @JavascriptInterface
+        fun searchOnlineProducts(query: String, category: String, reqId: String) {
+            searchExecutor.execute {
+                val results = Collections.synchronizedList(mutableListOf<JSONObject>())
+                val cleanQ = query.trim()
+                val lowerQ = cleanQ.lowercase()
+                val cat = category.trim().lowercase()
+
+                val shopifyStores = listOf(
+                    ShopSource("Minimalist", "beminimalist.co", listOf("minimalist", "beminimalist")),
+                    ShopSource("Pilgrim", "discoverpilgrim.com", listOf("pilgrim")),
+                    ShopSource("Dot & Key", "www.dotandkey.com", listOf("dot & key", "dot and key", "dotandkey", "dot")),
+                    ShopSource("Plum", "plumgoodness.com", listOf("plum")),
+                    ShopSource("Re'equil", "www.reequil.com", listOf("reequil", "re'equil")),
+                    ShopSource("Deconstruct", "thedeconstruct.in", listOf("deconstruct")),
+                    ShopSource("Foxtale", "foxtale.in", listOf("foxtale")),
+                    ShopSource("Conscious Chemist", "consciouschemist.com", listOf("conscious chemist", "conscious"))
+                )
+
+                val tasks = mutableListOf<Runnable>()
+
+                if (cleanQ.isEmpty()) {
+                    // Popular default view: pull live bestsellers from Minimalist + Dot & Key + Pilgrim
+                    val catTerm = if (cat.isNotEmpty() && cat != "popular" && cat != "all") cat else ""
+                    val defaultStores = listOf(shopifyStores[0], shopifyStores[2], shopifyStores[1], shopifyStores[4])
+                    for (st in defaultStores) {
+                        tasks.add(Runnable {
+                            if (catTerm.isNotEmpty()) {
+                                fetchShopifySuggest(st.host, st.brand, catTerm, 8, results)
+                            } else {
+                                fetchShopifyProducts(st.host, st.brand, 8, results)
+                            }
+                        })
+                    }
+                } else {
+                    val matchedStore = shopifyStores.firstOrNull { st -> st.keys.any { lowerQ.contains(it) } }
+                    if (matchedStore != null) {
+                        val stripped = matchedStore.keys.fold(lowerQ) { acc, k -> acc.replace(k, "") }.trim()
+                        val searchWord = if (stripped.length >= 2) stripped else if (cat != "popular" && cat != "all" && cat.isNotEmpty()) cat else ""
+                        tasks.add(Runnable {
+                            if (searchWord.isEmpty()) {
+                                fetchShopifyProducts(matchedStore.host, matchedStore.brand, 20, results)
+                            } else {
+                                fetchShopifySuggest(matchedStore.host, matchedStore.brand, searchWord, 16, results)
+                            }
+                        })
+                        tasks.add(Runnable {
+                            fetchOpenBeautyFacts(cleanQ, 10, results)
+                        })
+                    } else {
+                        // General search: query top Indian skincare Shopify stores + Open Beauty Facts (Cetaphil, Simple, CeraVe, Cosrx, etc.)
+                        val obfQuery = if (cat.isNotEmpty() && cat != "popular" && cat != "all" && !lowerQ.contains(cat)) "$cleanQ $cat" else cleanQ
+                        tasks.add(Runnable { fetchOpenBeautyFacts(obfQuery, 20, results) })
+                        val genericStores = listOf(shopifyStores[0], shopifyStores[2], shopifyStores[1], shopifyStores[4])
+                        for (st in genericStores) {
+                            tasks.add(Runnable { fetchShopifySuggest(st.host, st.brand, cleanQ, 6, results) })
+                        }
+                    }
+                }
+
+                val latch = CountDownLatch(tasks.size)
+                for (t in tasks) {
+                    searchExecutor.execute {
+                        try { t.run() } catch (_: Exception) {} finally { latch.countDown() }
+                    }
+                }
+                try { latch.await(6500, TimeUnit.MILLISECONDS) } catch (_: Exception) {}
+
+                // Deduplicate & optional category filter
+                val seen = HashSet<String>()
+                val finalArr = JSONArray()
+                val snapshot = synchronized(results) { results.toList() }
+                for (item in snapshot) {
+                    val title = item.optString("title", "").trim()
+                    val img = item.optString("image", "").trim()
+                    if (title.isEmpty() || img.isEmpty()) continue
+                    val normKey = title.lowercase().replace(Regex("[^a-z0-9]"), "")
+                    if (normKey.length < 3 || seen.contains(normKey)) continue
+
+                    if (cat.isNotEmpty() && cat != "popular" && cat != "all") {
+                        val itemCat = item.optString("category", "").lowercase()
+                        val hay = (title + " " + item.optString("description", "")).lowercase()
+                        val match = when (cat) {
+                            "cleanser" -> itemCat == "cleanser" || hay.contains("cleanser") || hay.contains("wash") || hay.contains("foam")
+                            "serum" -> itemCat == "serum" || hay.contains("serum") || hay.contains("niacinamide") || hay.contains("vitamin c") || hay.contains("arbutin") || hay.contains("retinol") || hay.contains("hyaluronic")
+                            "moisturizer" -> itemCat == "moisturizer" || hay.contains("moisturiz") || hay.contains("moisturis") || hay.contains("cream") || hay.contains("lotion") || hay.contains("gel") || hay.contains("b5") || hay.contains("ceramide")
+                            "sunscreen" -> itemCat == "sunscreen" || hay.contains("spf") || hay.contains("sunscreen") || hay.contains("sun") || hay.contains("uv")
+                            "exfoliant" -> hay.contains("glycolic") || hay.contains("exfoliat") || hay.contains("aha") || hay.contains("bha") || hay.contains("peel") || hay.contains("toner") || hay.contains("salicylic")
+                            else -> true
+                        }
+                        if (!match) continue
+                    }
+
+                    seen.add(normKey)
+                    finalArr.put(item)
+                    if (finalArr.length() >= 30) break
+                }
+
+                val payloadJson = JSONObject.quote(finalArr.toString())
+                val safeReqId = JSONObject.quote(reqId)
+                webView.post {
+                    webView.evaluateJavascript("window.onOnlineProductsResult && window.onOnlineProductsResult($safeReqId, $payloadJson);", null)
+                }
+            }
+        }
+
+        private fun httpGetText(urlStr: String): String? {
+            var conn: HttpURLConnection? = null
+            return try {
+                conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 4500
+                    readTimeout = 5500
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "LumiereSkincareApp/1.8 (Android)")
+                    setRequestProperty("Accept", "application/json")
+                }
+                if (conn.responseCode !in 200..299) return null
+                BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { it.readText() }
+            } catch (_: Exception) {
+                null
+            } finally {
+                conn?.disconnect()
+            }
+        }
+
+        private fun cleanHtml(raw: String): String {
+            return raw.replace(Regex("<[^>]*>"), " ")
+                .replace("&amp;", "&")
+                .replace("&nbsp;", " ")
+                .replace("&#39;", "'")
+                .replace("&quot;", "\"")
+                .replace(Regex("\\s+"), " ")
+                .trim()
+        }
+
+        private fun normalizeImgUrl(raw: String?): String {
+            if (raw.isNullOrBlank()) return ""
+            var u = raw.trim()
+            if (u.startsWith("//")) u = "https:$u"
+            else if (u.startsWith("http://")) u = u.replaceFirst("http://", "https://")
+            return u
+        }
+
+        private fun inferMeta(title: String, desc: String): Triple<String, String, Int> {
+            val s = (title + " " + desc).lowercase()
+            return when {
+                s.contains("spf") || s.contains("sunscreen") || s.contains("sun block") || s.contains("sunblock") ->
+                    Triple("sunscreen", "tube", 45)
+                s.contains("cleanser") || s.contains("face wash") || s.contains("facial wash") || s.contains("cleansing") || s.contains("micellar") ->
+                    Triple("cleanser", "pump", 60)
+                s.contains("moisturiz") || s.contains("moisturis") || s.contains("cream") || s.contains("lotion") || s.contains("balm") || s.contains("barrier") || s.contains("b5") ->
+                    Triple("moisturizer", "jar", 50)
+                s.contains("serum") || s.contains("niacinamide") || s.contains("vitamin c") || s.contains("retinol") || s.contains("arbutin") || s.contains("hyaluronic") || s.contains("glycolic") || s.contains("toner") || s.contains("acid") ->
+                    Triple("serum", "dropper", 45)
+                else -> Triple("serum", "dropper", 45)
+            }
+        }
+
+        private fun fetchShopifySuggest(host: String, brand: String, query: String, limit: Int, out: MutableList<JSONObject>) {
+            val enc = URLEncoder.encode(query, "UTF-8")
+            val txt = httpGetText("https://$host/search/suggest.json?q=$enc&resources[type]=product&resources[limit]=$limit") ?: return
+            val root = JSONObject(txt)
+            val prods = root.optJSONObject("resources")?.optJSONObject("results")?.optJSONArray("products") ?: return
+            for (i in 0 until prods.length()) {
+                val p = prods.optJSONObject(i) ?: continue
+                val title = p.optString("title", "").trim()
+                if (title.isEmpty() || title.lowercase().contains("hair") || title.lowercase().contains("shampoo") || title.lowercase().contains("kit") || title.lowercase().contains("combo") || title.lowercase().contains("bundle")) continue
+                val img = normalizeImgUrl(p.optString("image", "").ifEmpty { p.optJSONObject("featured_image")?.optString("url", "") ?: "" })
+                if (img.isEmpty()) continue
+                val body = cleanHtml(p.optString("body", ""))
+                val (cat, shape, uses) = inferMeta(title, body)
+                val obj = JSONObject().apply {
+                    put("id", "sh_${host}_${p.optString("id", i.toString())}")
+                    put("title", title)
+                    put("brand", p.optString("vendor", "").ifBlank { brand })
+                    put("image", img)
+                    put("description", body.take(260).ifBlank { "$brand skincare formulation tailored for daily ritual care." })
+                    put("category", cat)
+                    put("shape", shape)
+                    put("uses", uses)
+                }
+                out.add(obj)
+            }
+        }
+
+        private fun fetchShopifyProducts(host: String, brand: String, limit: Int, out: MutableList<JSONObject>) {
+            val txt = httpGetText("https://$host/products.json?limit=$limit") ?: return
+            val prods = JSONObject(txt).optJSONArray("products") ?: return
+            for (i in 0 until prods.length()) {
+                val p = prods.optJSONObject(i) ?: continue
+                val title = p.optString("title", "").trim()
+                val tl = title.lowercase()
+                if (title.isEmpty() || tl.contains("hair") || tl.contains("shampoo") || tl.contains("conditioner") || tl.contains("combo") || tl.contains("bundle") || tl.contains("kit") || tl.contains("body wash")) continue
+                val imgs = p.optJSONArray("images")
+                val img = if (imgs != null && imgs.length() > 0) normalizeImgUrl(imgs.optJSONObject(0)?.optString("src", "")) else ""
+                if (img.isEmpty()) continue
+                val body = cleanHtml(p.optString("body_html", ""))
+                val (cat, shape, uses) = inferMeta(title, body)
+                val obj = JSONObject().apply {
+                    put("id", "sp_${host}_${p.optString("id", i.toString())}")
+                    put("title", title)
+                    put("brand", p.optString("vendor", "").ifBlank { brand })
+                    put("image", img)
+                    put("description", body.take(260).ifBlank { "$brand skincare formulation tailored for daily ritual care." })
+                    put("category", cat)
+                    put("shape", shape)
+                    put("uses", uses)
+                }
+                out.add(obj)
+            }
+        }
+
+        private fun fetchOpenBeautyFacts(query: String, limit: Int, out: MutableList<JSONObject>) {
+            val enc = URLEncoder.encode(query, "UTF-8")
+            val url = "https://world.openbeautyfacts.org/cgi/search.pl?search_terms=$enc&search_simple=1&action=process&json=1&page_size=$limit&fields=code,product_name,brands,image_front_url,image_url,quantity,ingredients_text"
+            val txt = httpGetText(url) ?: return
+            val prods = JSONObject(txt).optJSONArray("products") ?: return
+            for (i in 0 until prods.length()) {
+                val p = prods.optJSONObject(i) ?: continue
+                val title = p.optString("product_name", "").trim()
+                val img = normalizeImgUrl(p.optString("image_front_url", "").ifEmpty { p.optString("image_url", "") })
+                if (title.length < 3 || img.isEmpty()) continue
+                val brand = p.optString("brands", "").split(",").firstOrNull()?.trim().orEmpty().ifBlank { "Skincare" }
+                val qty = p.optString("quantity", "").trim()
+                val ingr = cleanHtml(p.optString("ingredients_text", ""))
+                val desc = buildString {
+                    if (qty.isNotEmpty()) append("Pack size: $qty. ")
+                    if (ingr.isNotEmpty()) append("Key ingredients: ${ingr.take(190)}")
+                    else append("Verified skincare product by $brand.")
+                }.trim()
+                val (cat, shape, uses) = inferMeta(title, desc)
+                val obj = JSONObject().apply {
+                    put("id", "obf_${p.optString("code", i.toString())}")
+                    put("title", title)
+                    put("brand", brand)
+                    put("image", img)
+                    put("description", desc)
+                    put("category", cat)
+                    put("shape", shape)
+                    put("uses", uses)
+                }
+                out.add(obj)
             }
         }
 
