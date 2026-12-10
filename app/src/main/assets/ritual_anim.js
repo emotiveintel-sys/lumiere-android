@@ -30,7 +30,7 @@
   function resetDecks() {
     clearTimers();
     const imgEl = document.getElementById('ritualArtImg');
-    if (imgEl) { imgEl.classList.add('hidden-poster'); imgEl.style.display = 'none'; }
+    if (imgEl) imgEl.classList.remove('hidden-poster');
     ['ritualArtVideoA', 'ritualArtVideoB'].forEach(id => {
       const v = document.getElementById(id);
       if (v) {
@@ -83,7 +83,7 @@
     const vidA = document.getElementById('ritualArtVideoA');
     const vidB = document.getElementById('ritualArtVideoB');
 
-    if (imgEl) { imgEl.classList.add('hidden-poster'); imgEl.style.display = 'none'; }
+    if (imgEl) imgEl.src = media.poster;
     if (!vidA || !vidB) return;
 
     try {

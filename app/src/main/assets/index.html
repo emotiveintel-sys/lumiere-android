@@ -25,14 +25,134 @@
 <div class="app-shell">
   <!-- ================= TAB 1: HOME ================= -->
   <section class="screen active" id="screen-home">
-    <div class="screen-header">
+    <div class="screen-header home-header-v16">
       <div>
-        <div class="screen-title">LUMIÈRE</div>
+        <div class="home-greeting-kicker" id="homeGreetingKicker">Good morning</div>
+        <div class="screen-title editorial-display">LUMIÈRE</div>
         <div class="screen-sub" id="homeDateSub">Daily Skincare Routine</div>
+      </div>
+      <div class="home-streak-chip" id="homeStreakChip" onclick="openJourneyScreen()">
+        <span class="streak-dot-glow"></span>
+        <span id="homeStreakChipText">Day 1</span>
       </div>
     </div>
 
-    <!-- 1. Dual-Phase Weekly Progress Card (Day Row & Night Row) -->
+    <!-- 1. STAND-OUT TOP DUAL-SYSTEM DECK (SOLAR DAY SYSTEM <-> LUNAR NIGHT SYSTEM) -->
+    <div class="dual-sys-wrap">
+      <div class="dual-sys-deck" id="dualSysDeck">
+        <!-- SYSTEM A: DAY SYSTEM (SOLAR PROTECTION) -->
+        <div class="sys-card sys-day" id="sysCardAM" onclick="focusSystemCard('AM')">
+          <img id="heroDayImgAM" class="sys-bg-img" alt="Day System" />
+          <div class="sys-scrim day-scrim"></div>
+          <div class="sys-card-inner">
+            <div class="sys-top-bar">
+              <div class="sys-identity-pill day">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <span>DAY SYSTEM</span>
+              </div>
+              <div class="sys-streak-badge day" id="daySysStreakBadge">0d AM Streak</div>
+            </div>
+
+            <div class="sys-mid-block">
+              <div class="sys-kicker" id="daySysKicker">SOLAR SHIELD • MORNING</div>
+              <div class="sys-title editorial-display" id="daySysTitle">Day 1</div>
+              <div class="sys-subtitle" id="daySysSub">UV defense &amp; daytime hydration ready</div>
+            </div>
+
+            <!-- Day-Specific Attributes Telemetry -->
+            <div class="sys-attr-row">
+              <div class="sys-attr-pill">
+                <span class="sys-attr-lbl">UV Shield</span>
+                <span class="sys-attr-val" id="dayAttrUV">SPF 50+</span>
+              </div>
+              <div class="sys-attr-pill">
+                <span class="sys-attr-lbl">Window</span>
+                <span class="sys-attr-val">06:00–12:00</span>
+              </div>
+              <div class="sys-attr-pill">
+                <span class="sys-attr-lbl">AM Stack</span>
+                <span class="sys-attr-val" id="dayAttrStack">4 Steps</span>
+              </div>
+            </div>
+
+            <div class="liquid-slider hero-theme sys-slider-am" id="heroLiquidTrackAM">
+              <canvas class="liquid-canvas" id="heroLiquidCanvasAM"></canvas>
+              <div class="liquid-slider-label" id="heroLiquidLabelAM">
+                <span id="heroLiquidLabelTextAM">Slide to launch Day</span>
+                <span class="liquid-slider-chevrons">››</span>
+              </div>
+              <div class="liquid-thumb" id="heroLiquidThumbAM">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SYSTEM B: NIGHT SYSTEM (LUNAR REPAIR) -->
+        <div class="sys-card sys-night" id="sysCardPM" onclick="focusSystemCard('PM')">
+          <img id="heroDayImgPM" class="sys-bg-img night-filter" alt="Night System" />
+          <div class="sys-scrim night-scrim"></div>
+          <div class="sys-lunar-glow"></div>
+          <div class="sys-card-inner">
+            <div class="sys-top-bar">
+              <div class="sys-identity-pill night">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                <span>NIGHT SYSTEM</span>
+              </div>
+              <div class="sys-streak-badge night" id="nightSysStreakBadge">0d PM Streak</div>
+            </div>
+
+            <div class="sys-mid-block">
+              <div class="sys-kicker night" id="nightSysKicker">LUNAR REPAIR • EVENING</div>
+              <div class="sys-title editorial-display" id="nightSysTitle">Night 1</div>
+              <div class="sys-subtitle" id="nightSysSub">Deep barrier recovery &amp; overnight renewal</div>
+            </div>
+
+            <!-- Night-Specific Attributes Telemetry -->
+            <div class="sys-attr-row night">
+              <div class="sys-attr-pill">
+                <span class="sys-attr-lbl">Barrier Lock</span>
+                <span class="sys-attr-val" id="nightAttrRepair">Pending</span>
+              </div>
+              <div class="sys-attr-pill">
+                <span class="sys-attr-lbl">Window</span>
+                <span class="sys-attr-val">19:00–23:30</span>
+              </div>
+              <div class="sys-attr-pill">
+                <span class="sys-attr-lbl">PM Stack</span>
+                <span class="sys-attr-val" id="nightAttrStack">3 Steps</span>
+              </div>
+            </div>
+
+            <div class="liquid-slider hero-theme sys-slider-pm" id="heroLiquidTrackPM">
+              <canvas class="liquid-canvas" id="heroLiquidCanvasPM"></canvas>
+              <div class="liquid-slider-label" id="heroLiquidLabelPM">
+                <span id="heroLiquidLabelTextPM">Slide to launch Night</span>
+                <span class="liquid-slider-chevrons">››</span>
+              </div>
+              <div class="liquid-thumb" id="heroLiquidThumbPM">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ambient Orbital System Indicator (Swipe Cue + Live Completion Status) -->
+      <div class="dual-sys-orbit" id="dualSysOrbit">
+        <div class="orbit-item active" id="orbitAM" onclick="focusSystemCard('AM')">
+          <span class="orbit-dot am" id="orbitDotAM"></span>
+          <span>Day System</span>
+        </div>
+        <div class="orbit-divider"></div>
+        <div class="orbit-item" id="orbitPM" onclick="focusSystemCard('PM')">
+          <span class="orbit-dot pm" id="orbitDotPM"></span>
+          <span>Night System</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Soft-Tinted Weekly Progress Card with Dual AM/PM Arc Rings -->
     <div class="week-card">
       <div class="week-header" onclick="openJourneyScreen()">
         <div>
@@ -46,27 +166,10 @@
         </div>
         <div class="week-badge" id="homeWeekDoneBadge">0 / 7 Days</div>
       </div>
-
-      <div class="week-phase-block" id="weekPhaseDayBlock">
-        <div class="week-phase-label" id="weekPhaseDayLabel">Phase 1 (Day)</div>
-        <div class="week-days-row" id="weekDaysRowDay"></div>
-      </div>
-
-      <div class="week-phase-divider"></div>
-
-      <div class="week-phase-block" id="weekPhaseNightBlock">
-        <div class="week-phase-label" id="weekPhaseNightLabel">Phase 1 (Night)</div>
-        <div class="week-days-row" id="weekDaysRowNight"></div>
-      </div>
+      <div class="week-days-row" id="weekDaysRow"></div>
     </div>
 
-    <!-- 2. Sideways Scrollable Multi-Day Hero Cards -->
-    <div class="hero-carousel-wrap">
-      <div class="hero-carousel" id="heroCarousel"></div>
-    </div>
-
-    <!-- 3. Drink Water Section Heading & Water Tracker Card -->
-    <div class="home-section-heading">Drink Water</div>
+    <!-- 3. Faint Blue Water Tracker Card -->
     <div class="water-home-card">
       <div class="water-home-left">
         <div class="water-home-kicker">Today's Water</div>
@@ -88,7 +191,12 @@
         <div class="screen-title">Shelf</div>
         <div class="screen-sub">Your visual product trophies</div>
       </div>
-      <button class="pill-btn" onclick="openProductSearchScreen()">+ Add</button>
+      <button class="pill-btn" onclick="openCraftSheet()">+ Add</button>
+    </div>
+    <div class="shelf-sys-filter" id="shelfSysFilter">
+      <button class="shelf-flt-pill active" id="shelfFltAll" onclick="setShelfFilter('all')">All Vessels</button>
+      <button class="shelf-flt-pill" id="shelfFltAM" onclick="setShelfFilter('AM')">☀ Day System</button>
+      <button class="shelf-flt-pill" id="shelfFltPM" onclick="setShelfFilter('PM')">☾ Night System</button>
     </div>
     <div class="shelf-grid" id="shelfGrid"></div>
     <div class="section-kicker">Crystal Vault</div>
@@ -114,6 +222,16 @@
         <div><div class="stat-val" id="statConsistency">0%</div><div class="stat-lbl">Consistency</div></div>
         <div><div class="stat-val" id="statStreak">0d</div><div class="stat-lbl">Streak</div></div>
       </div>
+      <div class="sys-stats-split">
+        <div class="sys-stat-box am">
+          <div class="sys-stat-k">☀ Day System</div>
+          <div class="sys-stat-v" id="statAMSummary">0d streak • 0%</div>
+        </div>
+        <div class="sys-stat-box pm">
+          <div class="sys-stat-k">☾ Night System</div>
+          <div class="sys-stat-v" id="statPMSummary">0d streak • 0%</div>
+        </div>
+      </div>
     </div>
     <div class="card">
       <div class="cal-weekdays"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
@@ -124,9 +242,6 @@
         <div class="leg-item"><span class="leg-dot" style="background:#EF4444;"></span>Missed</div>
       </div>
     </div>
-
-    <!-- Written Weekly History Cards -->
-    <div class="history-weekly-list" id="historyWeeklyList"></div>
   </section>
 
   <!-- ================= TAB 4: MIRROR ================= -->
@@ -137,27 +252,18 @@
         <div class="screen-sub" id="photoCountSub">0 saved photos</div>
       </div>
     </div>
-
-    <!-- Mirror Studio Overview Card -->
-    <div class="mirror-studio-hero">
-      <div class="mirror-studio-left">
-        <div class="mirror-studio-kicker">SKIN MIRROR STUDIO</div>
-        <div class="mirror-studio-title" id="mirrorStudioTitle">Track Your Glow</div>
-        <div class="mirror-studio-sub" id="mirrorStudioSub">Daily face check-ins reveal barrier progress over time.</div>
-      </div>
-      <button class="mirror-studio-cam" onclick="openCameraOverlay()" aria-label="Capture Photo">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-      </button>
+    <div id="mirrorEmptyState" class="card" style="text-align:center;padding:32px 20px;">
+      <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Your Skin Photo Vault</div>
+      <div style="font-size:13px;color:var(--ink-3);line-height:1.5;">Capture a daily face photo to track your skin improvements over time.</div>
     </div>
-
-    <!-- Interactive Before & After Comparison Slider (Auto-shows at 2+ photos) -->
+    <!-- V16 Before & After Comparison Slider (Auto-shows when 2+ photos exist) -->
     <div class="mirror-compare-card" id="mirrorCompareCard" style="display:none;">
       <div class="mirror-compare-head">
         <div>
           <div class="c-section-label">Skin Progress</div>
           <div class="mirror-compare-title">Before &amp; After</div>
         </div>
-        <div class="mirror-compare-meta" id="mirrorCompareMeta">Day 1 → Latest</div>
+        <div class="mirror-compare-meta" id="mirrorCompareMeta">Day 1 vs Latest</div>
       </div>
       <div class="compare-stage" id="compareStage">
         <img id="compareAfterImg" class="compare-img" alt="Latest Skin" />
@@ -176,13 +282,6 @@
       </div>
     </div>
 
-    <div id="mirrorEmptyState" class="mirror-empty-card">
-      <div class="mirror-empty-ico">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-      </div>
-      <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Your Skin Photo Vault</div>
-      <div style="font-size:13px;color:var(--ink-3);line-height:1.5;max-width:260px;margin:0 auto;">Capture your first face photo to unlock the visual timeline &amp; Before/After slider.</div>
-    </div>
     <div class="mirror-grid" id="mirrorGalleryGrid"></div>
   </section>
 
@@ -456,7 +555,13 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
     <div class="ritual-step-pill" id="ritualStepBadge">Step 1 of 4</div>
-    <button class="skip-btn" id="ritualSkipBtn" onclick="skipCurrentStep()">Skip</button>
+    <div class="ritual-top-actions">
+      <button class="ritual-sound-btn" id="ritualSoundBtn" onclick="toggleRitualSound()" aria-label="Toggle chime">
+        <svg id="ritualSoundIconOn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg id="ritualSoundIconOff" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      </button>
+      <button class="skip-btn" id="ritualSkipBtn" onclick="skipCurrentStep()">Skip</button>
+    </div>
   </div>
 
   <!-- V10 3D Video Skincare Demonstration Stage (Still Bare Face -> Play on Slide-to-Apply) -->
@@ -497,28 +602,18 @@
         <span class="absorbing-status" id="absorbingStatusText">Absorbing • 01:00</span>
       </div>
     </div>
-
-    <!-- V17 Preview-Only Locked Status Pill -->
-    <div class="ritual-preview-lock-bar" id="ritualPreviewLockBar" style="display:none;">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-      <span id="ritualPreviewLockText">Come back tomorrow</span>
-    </div>
   </div>
 </div>
 
 <!-- ================= REDESIGNED RITUAL COMPLETE SCREEN (V13) ================= -->
 <div class="complete-screen" id="completeScreen">
-  <div class="complete-banner" id="completeBanner">
-    <div class="complete-confetti" id="completeConfetti"></div>
-    <div class="complete-win-badge">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  <div class="complete-scroll-area">
+    <div class="complete-banner">
+      <div class="complete-congrats" id="completeCongrats">Morning Glow Unlocked!</div>
+      <div class="complete-portrait-ring">
+        <img src="illustrations/moisturizer.jpg" alt="Glowing Skin" />
+      </div>
     </div>
-    <div class="complete-congrats" id="completeCongrats">Morning Glow Unlocked!</div>
-    <div class="complete-banner-sub" id="completeBannerSub">Ritual Mastered • Skin Barrier Fortified</div>
-  </div>
-
-  <div class="complete-scroll-area" id="completeScrollArea">
-    <div class="complete-scroll-spacer" id="completeScrollSpacer"></div>
 
     <div class="complete-body">
       <div class="complete-header-block">
@@ -528,12 +623,17 @@
           <div class="c-stat-pill green" id="completeStepsPill">4 of 4 Applied</div>
           <div class="c-stat-pill" id="completeStreakPill">1 Day Streak</div>
         </div>
+        <div class="complete-daily-arc" id="completeDailyArc">
+          <div class="arc-node" id="arcNodeAM"><span>☀</span> Morning</div>
+          <div class="arc-connector"><div class="arc-connector-fill" id="arcConnectorFill"></div></div>
+          <div class="arc-node" id="arcNodePM"><span>☾</span> Night</div>
+        </div>
       </div>
 
       <!-- Redesigned 3-Card Skin Feel Feedback -->
       <div class="feedback-card">
         <div class="c-section-label">Skin Check-In</div>
-        <div class="feedback-q">How does your skin feel?</div>
+        <div class="feedback-q" id="feedbackQuestion">How does your skin feel?</div>
         <div class="emoji-row">
           <button class="emoji-btn" id="moodBtn0" onclick="selectMood(0)">
             <div class="emoji-circle mood-dry">
@@ -543,7 +643,7 @@
                 <path d="M12 24.5C13.8 21.5 22.2 21.5 24 24.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
               </svg>
             </div>
-            <span class="emoji-lbl">Tight / Dry</span>
+            <span class="emoji-lbl" id="moodLbl0">Tight / Dry</span>
           </button>
 
           <button class="emoji-btn selected" id="moodBtn1" onclick="selectMood(1)">
@@ -554,7 +654,7 @@
                 <path d="M11.5 21.5C13.6 25.2 22.4 25.2 24.5 21.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
               </svg>
             </div>
-            <span class="emoji-lbl">Calm</span>
+            <span class="emoji-lbl" id="moodLbl1">Calm</span>
           </button>
 
           <button class="emoji-btn" id="moodBtn2" onclick="selectMood(2)">
@@ -566,7 +666,7 @@
                 <path d="M29.5 8.5L30.4 10.6L32.5 11.5L30.4 12.4L29.5 14.5L28.6 12.4L26.5 11.5L28.6 10.6L29.5 8.5Z" fill="currentColor"/>
               </svg>
             </div>
-            <span class="emoji-lbl">Dewy Glow</span>
+            <span class="emoji-lbl" id="moodLbl2">Dewy Glow</span>
           </button>
         </div>
       </div>
@@ -600,144 +700,6 @@
   <!-- Fixed Bottom Action Bar -->
   <div class="complete-footer">
     <button class="btn-primary complete-finish-btn" onclick="finishAndCloseRitual()">Finish</button>
-  </div>
-</div>
-
-<!-- ================= V18 ONLINE PRODUCT SEARCH SCREEN ("Select a product") ================= -->
-<div class="sub-screen prod-search-screen" id="productSearchScreen">
-  <div class="ps-topbar">
-    <button class="ps-cancel-btn" onclick="closeProductSearchScreen()">cancel</button>
-    <div class="ps-title">Select a product</div>
-    <button class="ps-custom-btn" onclick="openCraftFromSearch()">Custom</button>
-  </div>
-
-  <div class="ps-search-row">
-    <div class="ps-search-box">
-      <svg class="ps-search-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input class="ps-search-input" id="prodSearchInput" type="text" placeholder="Search Minimalist, Cetaphil, Simple..." autocomplete="off" oninput="onProdSearchInput()" />
-      <button class="ps-clear-btn" id="prodSearchClearBtn" onclick="clearProdSearch()" style="display:none;" aria-label="Clear">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <div class="ps-filters-strip" id="prodFilterChips">
-    <button class="ps-chip active" data-cat="popular" onclick="setProdSearchCat('popular')">Popular</button>
-    <button class="ps-chip" data-cat="cleanser" onclick="setProdSearchCat('cleanser')">Cleanser</button>
-    <button class="ps-chip" data-cat="serum" onclick="setProdSearchCat('serum')">Serum</button>
-    <button class="ps-chip" data-cat="moisturizer" onclick="setProdSearchCat('moisturizer')">Moisturizer</button>
-    <button class="ps-chip" data-cat="sunscreen" onclick="setProdSearchCat('sunscreen')">Sunscreen</button>
-    <button class="ps-chip" data-cat="exfoliant" onclick="setProdSearchCat('exfoliant')">Exfoliant</button>
-  </div>
-
-  <div class="ps-results-scroll" id="prodSearchResultsArea">
-    <!-- Populated dynamically with ON YOUR SHELF / NOT ON YOUR SHELF YET cards -->
-  </div>
-</div>
-
-<!-- ================= V18 PRODUCT DETAIL SCREEN (3D STUDIO BOTTLE STAGE) ================= -->
-<div class="sub-screen prod-detail-screen" id="productDetailScreen">
-  <div class="sub-topbar">
-    <button class="back-btn" onclick="closeProductDetailScreen()">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-    </button>
-    <div class="sub-title" id="pdHeaderBrand">Minimalist</div>
-    <div style="width:40px;"></div>
-  </div>
-
-  <div class="pd-scroll-body">
-    <!-- Studio-Lit 3D Physical Bottle Pedestal -->
-    <div class="pd-studio-stage">
-      <div class="pd-studio-light"></div>
-      <div class="pd-bottle-float">
-        <img id="pdBottleImg" class="pd-bottle-img" alt="Product Bottle" />
-      </div>
-      <div class="pd-cast-shadow"></div>
-    </div>
-
-    <div class="pd-info-card">
-      <div class="pd-meta-row">
-        <span class="pd-brand-pill" id="pdBrandTag">Minimalist</span>
-        <span class="pd-cat-pill" id="pdCatTag">Cleanser</span>
-      </div>
-      <div class="pd-title" id="pdTitle">Salicylic Acid + LHA 02% Cleanser</div>
-      <div class="pd-desc" id="pdDesc">Reduces sebum &amp; acne. Formulated for daily skincare rituals.</div>
-
-      <div class="pd-config-row">
-        <div class="pd-config-block">
-          <div class="pd-cfg-lbl">Ritual Step</div>
-          <div class="pd-step-pills" id="pdStepPills">
-            <button class="pd-step-btn" data-shape="pump" onclick="selectDetailShape('pump')">Cleanser</button>
-            <button class="pd-step-btn" data-shape="dropper" onclick="selectDetailShape('dropper')">Serum</button>
-            <button class="pd-step-btn" data-shape="jar" onclick="selectDetailShape('jar')">Moisturizer</button>
-            <button class="pd-step-btn" data-shape="tube" onclick="selectDetailShape('tube')">Sunscreen</button>
-          </div>
-        </div>
-
-        <div class="pd-uses-row">
-          <div>
-            <div class="pd-cfg-lbl" style="margin-bottom:2px;">Estimated Uses</div>
-            <div class="pd-uses-sub">Tracks bottle depletion on your Shelf</div>
-          </div>
-          <input class="pd-uses-input" id="pdUsesInput" type="number" min="5" max="365" value="60" />
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="pd-footer">
-    <button class="btn-primary pd-add-btn" id="pdAddToShelfBtn" onclick="addDetailProductToShelf()">Add to Shelf</button>
-  </div>
-</div>
-
-<!-- ================= FULL-SCREEN ADD PRODUCT (CRAFT VESSEL V17 SPLIT) ================= -->
-<div class="sub-screen craft-screen" id="craftVesselScreen">
-  <div class="sub-topbar">
-    <button class="back-btn" onclick="closeCraftScreen()">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-    </button>
-    <div class="sub-title">Add Skincare Vessel</div>
-    <div style="width:40px;"></div>
-  </div>
-
-  <!-- Top Half Split: Left Live Bottle Preview | Right Product Info -->
-  <div class="craft-hero-split">
-    <div class="craft-split-left">
-      <div class="craft-preview-glow" id="craftPreviewGlow"></div>
-      <div class="craft-bottle-wrap" id="craftBottlePreview"></div>
-      <div class="craft-preview-caption" id="craftPreviewCaption">30 uses • 50% Preview</div>
-    </div>
-
-    <div class="craft-split-right">
-      <div class="craft-mini-field">
-        <label class="craft-mini-lbl">Product Name</label>
-        <input class="craft-mini-input" id="craftNameInp" placeholder="e.g., Vitamin C" oninput="updateCraftPreview()" />
-      </div>
-      <div class="craft-mini-field">
-        <label class="craft-mini-lbl">Use / Formula</label>
-        <input class="craft-mini-input" id="craftSubInp" placeholder="e.g., Brightening Serum" oninput="updateCraftPreview()" />
-      </div>
-      <div class="craft-mini-field">
-        <label class="craft-mini-lbl">Total Uses</label>
-        <input class="craft-mini-input" id="craftTargetInp" type="number" min="5" max="365" value="30" oninput="updateCraftPreview()" />
-      </div>
-    </div>
-  </div>
-
-  <!-- Bottom Half Controls: Bottle Type + Liquid Color + Save -->
-  <div class="craft-form-card">
-    <label class="field-label" style="margin-top:0;">Bottle Type</label>
-    <div class="craft-shape-grid" id="craftShapeGrid">
-      <button class="craft-shape-btn active" data-shape="dropper" onclick="selectCraftShape('dropper')">Dropper</button>
-      <button class="craft-shape-btn" data-shape="pump" onclick="selectCraftShape('pump')">Pump</button>
-      <button class="craft-shape-btn" data-shape="jar" onclick="selectCraftShape('jar')">Jar</button>
-      <button class="craft-shape-btn" data-shape="tube" onclick="selectCraftShape('tube')">Tube</button>
-    </div>
-
-    <label class="field-label">Liquid Color</label>
-    <div class="swatch-row" id="craftSwatches"></div>
-
-    <button class="btn-primary" style="margin-top:22px;" onclick="saveCraftedVessel()">Place on Shelf</button>
   </div>
 </div>
 
