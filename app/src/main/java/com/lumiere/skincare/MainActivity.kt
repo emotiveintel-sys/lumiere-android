@@ -418,70 +418,27 @@ class MainActivity : ComponentActivity() {
                 val lowerQ = cleanQ.lowercase()
                 val cat = category.trim().lowercase()
 
-                // Multi-brand e-commerce hubs (carry Cetaphil, CeraVe, Simple, Bioderma, La Roche-Posay, Neutrogena, Sebamed, Cosrx, BOJ, Minimalist, etc.)
-                val multiBrandHubs = listOf(
-                    ShopSource("Clinikally", "www.clinikally.com", listOf("clinikally")),
-                    ShopSource("Beauty Barn", "beautybarn.in", listOf("beauty barn", "beautybarn")),
-                    ShopSource("Sublime Life", "sublimelife.in", listOf("sublime"))
-                )
-
-                // Official brand Shopify storefronts (100% studio white-background packshots)
-                val brandStores = listOf(
-                    ShopSource("Minimalist", "beminimalist.co", listOf("minimalist", "beminimalist")),
-                    ShopSource("Pilgrim", "discoverpilgrim.com", listOf("pilgrim")),
-                    ShopSource("Dot & Key", "www.dotandkey.com", listOf("dot & key", "dot and key", "dotandkey", "dot")),
-                    ShopSource("Plum", "plumgoodness.com", listOf("plum")),
-                    ShopSource("Re'equil", "www.reequil.com", listOf("reequil", "re'equil")),
-                    ShopSource("Deconstruct", "thedeconstruct.in", listOf("deconstruct")),
-                    ShopSource("Foxtale", "foxtale.in", listOf("foxtale")),
-                    ShopSource("Dr. Sheth's", "www.drsheths.com", listOf("dr sheth", "dr. sheth", "drsheth")),
-                    ShopSource("Hyphen", "letshyphen.com", listOf("hyphen")),
-                    ShopSource("Conscious Chemist", "consciouschemist.com", listOf("conscious chemist", "conscious")),
-                    ShopSource("FormulaRx", "theformularx.com", listOf("formularx", "formula rx"))
-                )
+                val effectiveQuery = when {
+                    cleanQ.isNotEmpty() && cat.isNotEmpty() && cat != "popular" && cat != "all" && !lowerQ.contains(cat) ->
+                        "$cleanQ $cat"
+                    cleanQ.isNotEmpty() -> cleanQ
+                    cat.isNotEmpty() && cat != "popular" && cat != "all" -> "best skincare $cat"
+                    else -> "popular skincare cleanser serum moisturizer sunscreen"
+                }
 
                 val tasks = mutableListOf<Runnable>()
 
-                if (cleanQ.isEmpty()) {
-                    val catTerm = if (cat.isNotEmpty() && cat != "popular" && cat != "all") cat else ""
-                    if (catTerm.isNotEmpty()) {
-                        tasks.add(Runnable { fetchShopifySuggest("www.clinikally.com", "Clinikally", catTerm, 14, true, results) })
-                        tasks.add(Runnable { fetchShopifySuggest("beminimalist.co", "Minimalist", catTerm, 8, false, results) })
-                        tasks.add(Runnable { fetchShopifySuggest("www.dotandkey.com", "Dot & Key", catTerm, 6, false, results) })
-                        tasks.add(Runnable { fetchShopifySuggest("beautybarn.in", "Beauty Barn", catTerm, 6, true, results) })
-                    } else {
-                        tasks.add(Runnable { fetchShopifyProducts("beminimalist.co", "Minimalist", 10, false, results) })
-                        tasks.add(Runnable { fetchShopifySuggest("www.clinikally.com", "Clinikally", "cetaphil", 6, true, results) })
-                        tasks.add(Runnable { fetchShopifySuggest("www.clinikally.com", "Clinikally", "cerave", 6, true, results) })
-                        tasks.add(Runnable { fetchShopifySuggest("www.clinikally.com", "Clinikally", "simple", 5, true, results) })
-                        tasks.add(Runnable { fetchShopifyProducts("discoverpilgrim.com", "Pilgrim", 6, false, results) })
-                        tasks.add(Runnable { fetchShopifyProducts("www.dotandkey.com", "Dot & Key", 6, false, results) })
-                    }
-                } else {
-                    val matchedBrand = brandStores.firstOrNull { st -> st.keys.any { lowerQ.contains(it) } }
-                    if (matchedBrand != null) {
-                        val stripped = matchedBrand.keys.fold(lowerQ) { acc, k -> acc.replace(k, "") }.trim()
-                        val searchWord = if (stripped.length >= 2) stripped else if (cat != "popular" && cat != "all" && cat.isNotEmpty()) cat else ""
-                        tasks.add(Runnable {
-                            if (searchWord.isEmpty()) {
-                                fetchShopifyProducts(matchedBrand.host, matchedBrand.brand, 24, false, results)
-                            } else {
-                                fetchShopifySuggest(matchedBrand.host, matchedBrand.brand, searchWord, 20, false, results)
-                            }
-                        })
-                        // Also query Clinikally for extra SKUs
-                        tasks.add(Runnable { fetchShopifySuggest("www.clinikally.com", "Clinikally", cleanQ, 12, true, results) })
-                    } else {
-                        // Search across multi-brand shopping hubs (Cetaphil, Simple, CeraVe, Bioderma, Neutrogena, Cosrx, La Roche-Posay, etc.)
-                        val qWithCat = if (cat.isNotEmpty() && cat != "popular" && cat != "all" && !lowerQ.contains(cat)) "$cleanQ $cat" else cleanQ
-                        for (hub in multiBrandHubs) {
-                            tasks.add(Runnable { fetchShopifySuggest(hub.host, hub.brand, qWithCat, 16, true, results) })
-                        }
-                        // Also query top D2C stores in case user typed an ingredient like "salicylic acid" or "spf 50"
-                        listOf(brandStores[0], brandStores[1], brandStores[2], brandStores[4], brandStores[6]).forEach { st ->
-                            tasks.add(Runnable { fetchShopifySuggest(st.host, st.brand, cleanQ, 6, false, results) })
-                        }
-                    }
+                // 1. Open-Internet Shopping & Product Search via Bing (covers 100% of brands: Simple, Cetaphil, Pond's, Nivea, Garnier, CeraVe, Minimalist, etc.)
+                tasks.add(Runnable { fetchBingWebProducts(effectiveQuery, 24, results) })
+
+                // 2. Open-Internet Product Search via DuckDuckGo (independent global backup)
+                tasks.add(Runnable { fetchDuckDuckGoProducts(effectiveQuery, 18, results) })
+
+                // 3. Parallel Pharmacy/D2C Enrichment for rich descriptions when available
+                tasks.add(Runnable { fetchShopifySuggest("www.clinikally.com", "Clinikally", effectiveQuery, 8, true, results) })
+                if (lowerQ.contains("minimalist") || cleanQ.isEmpty()) {
+                    val mq = if (cleanQ.isEmpty()) "cleanser" else cleanQ.replace("minimalist", "", ignoreCase = true).trim().ifEmpty { "serum" }
+                    tasks.add(Runnable { fetchShopifySuggest("beminimalist.co", "Minimalist", mq, 6, false, results) })
                 }
 
                 val latch = CountDownLatch(tasks.size)
@@ -490,9 +447,9 @@ class MainActivity : ComponentActivity() {
                         try { t.run() } catch (_: Exception) {} finally { latch.countDown() }
                     }
                 }
-                try { latch.await(7000, TimeUnit.MILLISECONDS) } catch (_: Exception) {}
+                try { latch.await(7500, TimeUnit.MILLISECONDS) } catch (_: Exception) {}
 
-                // Score, deduplicate, and filter
+                // Score, deduplicate, and return top 32 pure-online results
                 val qTokens = lowerQ.split(Regex("\\s+")).filter { it.length >= 2 }
                 val snapshot = synchronized(results) { results.toList() }
 
@@ -502,32 +459,17 @@ class MainActivity : ComponentActivity() {
                     val img = item.optString("image", "").trim()
                     if (title.length < 3 || img.isEmpty()) return@mapNotNull null
 
-                    if (cat.isNotEmpty() && cat != "popular" && cat != "all") {
-                        val itemCat = item.optString("category", "").lowercase()
-                        val hay = (title + " " + item.optString("description", "")).lowercase()
-                        val match = when (cat) {
-                            "cleanser" -> itemCat == "cleanser" || hay.contains("cleanser") || hay.contains("wash") || hay.contains("foam") || hay.contains("micellar")
-                            "serum" -> itemCat == "serum" || hay.contains("serum") || hay.contains("niacinamide") || hay.contains("vitamin c") || hay.contains("arbutin") || hay.contains("retinol") || hay.contains("hyaluronic") || hay.contains("essence")
-                            "moisturizer" -> itemCat == "moisturizer" || hay.contains("moisturiz") || hay.contains("moisturis") || hay.contains("cream") || hay.contains("lotion") || hay.contains("gel") || hay.contains("b5") || hay.contains("ceramide")
-                            "sunscreen" -> itemCat == "sunscreen" || hay.contains("spf") || hay.contains("sunscreen") || hay.contains("sun") || hay.contains("uv")
-                            "exfoliant" -> hay.contains("glycolic") || hay.contains("exfoliat") || hay.contains("aha") || hay.contains("bha") || hay.contains("peel") || hay.contains("toner") || hay.contains("salicylic")
-                            else -> true
-                        }
-                        if (!match) return@mapNotNull null
-                    }
-
                     val hayLower = (title + " " + brand).lowercase()
                     var score = item.optInt("priority", 0)
                     if (qTokens.isNotEmpty()) {
-                        var tokenHits = 0
+                        var hits = 0
                         for (tk in qTokens) {
                             if (hayLower.contains(tk)) {
-                                tokenHits++
-                                score += 10
+                                hits++
+                                score += 14
                             }
                         }
-                        if (tokenHits == qTokens.size) score += 25
-                        if (brand.lowercase() == lowerQ || title.lowercase().startsWith(lowerQ)) score += 20
+                        if (hits == qTokens.size) score += 30
                     }
                     Pair(score, item)
                 }.sortedByDescending { it.first }
@@ -535,12 +477,12 @@ class MainActivity : ComponentActivity() {
                 val seen = HashSet<String>()
                 val finalArr = JSONArray()
                 for ((_, item) in scored) {
-                    val normKey = item.optString("title", "").lowercase().replace(Regex("[^a-z0-9]"), "")
-                    if (normKey.length < 3 || seen.contains(normKey)) continue
+                    val normKey = item.optString("title", "").lowercase().replace(Regex("[^a-z0-9]"), "").take(28)
+                    if (normKey.length < 4 || seen.contains(normKey)) continue
                     seen.add(normKey)
                     item.remove("priority")
                     finalArr.put(item)
-                    if (finalArr.length() >= 36) break
+                    if (finalArr.length() >= 32) break
                 }
 
                 val payloadJson = JSONObject.quote(finalArr.toString())
@@ -551,16 +493,20 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        private fun httpGetText(urlStr: String): String? {
+        private fun httpGetText(urlStr: String, extraReferer: String? = null): String? {
             var conn: HttpURLConnection? = null
             return try {
                 conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
-                    connectTimeout = 4500
-                    readTimeout = 5500
+                    connectTimeout = 5000
+                    readTimeout = 6000
                     instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36")
-                    setRequestProperty("Accept", "application/json, text/plain, */*")
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36")
+                    setRequestProperty("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8")
+                    setRequestProperty("Accept-Language", "en-IN,en;q=0.9")
+                    if (!extraReferer.isNullOrEmpty()) {
+                        setRequestProperty("Referer", extraReferer)
+                    }
                 }
                 if (conn.responseCode !in 200..299) return null
                 BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { it.readText() }
@@ -581,18 +527,43 @@ class MainActivity : ComponentActivity() {
                 .trim()
         }
 
+        private fun cleanProductTitle(raw: String): String {
+            var t = cleanHtml(raw)
+            val splitters = listOf(" | ", " - Buy ", " : Amazon", " - Amazon", " - Flipkart", " - Nykaa", " | Nykaa", " | Purplle", " | Tira", " - 1mg", " - Price")
+            for (sp in splitters) {
+                val idx = t.indexOf(sp, ignoreCase = true)
+                if (idx > 6) t = t.substring(0, idx)
+            }
+            return t.replace(Regex("^Buy\\s+", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("\\s+Online.*$", RegexOption.IGNORE_CASE), "")
+                .trim()
+                .take(90)
+        }
+
+        private fun inferBrandFromTitle(title: String, fallback: String): String {
+            val knownBrands = listOf(
+                "Minimalist", "Simple", "Cetaphil", "CeraVe", "Pilgrim", "Dot & Key", "Plum",
+                "Re'equil", "Deconstruct", "Foxtale", "Dr. Sheth's", "Neutrogena", "Bioderma",
+                "La Roche-Posay", "The Ordinary", "Cosrx", "Beauty of Joseon", "Sebamed",
+                "Garnier", "Pond's", "Nivea", "Mamaearth", "The Derma Co", "Aqualogica",
+                "Lakme", "L'Oreal", "Olay", "Clinique", "Innisfree", "Laneige", "Eucerin",
+                "Aveeno", "Himalaya", "Biotique", "Kaya", "Episoft", "UV Doux", "Fixderma",
+                "Hyphen", "Conscious Chemist", "FormulaRx", "Isntree", "Klairs"
+            )
+            val lower = title.lowercase()
+            for (b in knownBrands) {
+                if (lower.contains(b.lowercase())) return b
+            }
+            val firstWord = title.split(" ").firstOrNull()?.trim().orEmpty()
+            return if (firstWord.length in 2..18) firstWord else fallback
+        }
+
         private fun normalizeImgUrl(raw: String?): String {
             if (raw.isNullOrBlank()) return ""
             var u = raw.trim()
             if (u.startsWith("//")) u = "https:$u"
             else if (u.startsWith("http://")) u = u.replaceFirst("http://", "https://")
             return u
-        }
-
-        private fun isSkincareProduct(title: String): Boolean {
-            val tl = title.lowercase()
-            val excluded = listOf("shampoo", "hair serum", "hair oil", "hair mask", "conditioner", "scalp", "beard", "perfume", "eau de", "deodorant", "body wash", "shower gel", "combo", "bundle", "routine kit", "gift set", "trio", "duo", "pack of 2", "pack of 3", "consultation", "tablet", "capsule", "gummies")
-            return excluded.none { tl.contains(it) }
         }
 
         private fun inferMeta(title: String, desc: String): Triple<String, String, Int> {
@@ -610,6 +581,79 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        private fun fetchBingWebProducts(query: String, limit: Int, out: MutableList<JSONObject>) {
+            val enc = URLEncoder.encode("$query skincare product", "UTF-8")
+            val url = "https://www.bing.com/images/async?q=$enc&first=0&count=$limit&mmasync=1"
+            val htmlTxt = httpGetText(url, "https://www.bing.com/") ?: return
+            val pattern = Regex("m=\"(\\{[^\"]*&quot;murl&quot;[^\"]*\\})\"")
+            val matches = pattern.findAll(htmlTxt).take(limit)
+            var idx = 0
+            for (m in matches) {
+                val decoded = m.groupValues[1]
+                    .replace("&quot;", "\"")
+                    .replace("&amp;", "&")
+                    .replace("&#39;", "'")
+                try {
+                    val j = JSONObject(decoded)
+                    val img = normalizeImgUrl(j.optString("murl", "").ifEmpty { j.optString("turl", "") })
+                    val rawTitle = j.optString("t", "").trim()
+                    val purl = j.optString("purl", "").lowercase()
+                    if (img.isEmpty() || rawTitle.length < 3) continue
+                    val title = cleanProductTitle(rawTitle)
+                    if (title.length < 3) continue
+                    val brand = inferBrandFromTitle(title, "Skincare")
+                    val (cat, shape, uses) = inferMeta(title, "")
+                    val isShop = listOf("nykaa", "amazon", "flipkart", "tira", "purplle", "1mg", "clinikally", "myntra", "bigbasket", "beminimalist", "simple", "cetaphil", "cerave", "pilgrim", "dotandkey").any { purl.contains(it) }
+                    val obj = JSONObject().apply {
+                        put("id", "bing_${idx++}_${title.hashCode()}")
+                        put("title", title)
+                        put("brand", brand)
+                        put("image", img)
+                        put("description", "$title by $brand. Sourced live from online shopping listings for your skincare shelf.")
+                        put("category", cat)
+                        put("shape", shape)
+                        put("uses", uses)
+                        put("priority", if (isShop) 16 else 9)
+                    }
+                    out.add(obj)
+                } catch (_: Exception) {}
+            }
+        }
+
+        private fun fetchDuckDuckGoProducts(query: String, limit: Int, out: MutableList<JSONObject>) {
+            val enc = URLEncoder.encode("$query skincare product", "UTF-8")
+            val page = httpGetText("https://duckduckgo.com/?q=$enc&iax=images&ia=images", "https://duckduckgo.com/") ?: return
+            val vqdMatch = Regex("vqd=['\"]?([0-9a-zA-Z_-]+)['\"]?").find(page) ?: return
+            val vqd = vqdMatch.groupValues[1]
+            val jsonTxt = httpGetText("https://duckduckgo.com/i.js?l=in-en&o=json&q=$enc&vqd=$vqd&f=,,,,,&p=1", "https://duckduckgo.com/") ?: return
+            val arr = JSONObject(jsonTxt).optJSONArray("results") ?: return
+            val count = minOf(limit, arr.length())
+            for (i in 0 until count) {
+                val p = arr.optJSONObject(i) ?: continue
+                val img = normalizeImgUrl(p.optString("image", "").ifEmpty { p.optString("thumbnail", "") })
+                val rawTitle = p.optString("title", "").trim()
+                if (img.isEmpty() || rawTitle.length < 3) continue
+                val title = cleanProductTitle(rawTitle)
+                if (title.length < 3) continue
+                val brand = inferBrandFromTitle(title, "Skincare")
+                val (cat, shape, uses) = inferMeta(title, "")
+                val srcUrl = p.optString("url", "").lowercase()
+                val isShop = listOf("nykaa", "amazon", "flipkart", "tira", "purplle", "1mg", "clinikally", "myntra", "bigbasket", "beminimalist").any { srcUrl.contains(it) }
+                val obj = JSONObject().apply {
+                    put("id", "ddg_${i}_${title.hashCode()}")
+                    put("title", title)
+                    put("brand", brand)
+                    put("image", img)
+                    put("description", "$title by $brand. Sourced live from online shopping listings for your skincare shelf.")
+                    put("category", cat)
+                    put("shape", shape)
+                    put("uses", uses)
+                    put("priority", if (isShop) 15 else 8)
+                }
+                out.add(obj)
+            }
+        }
+
         private fun fetchShopifySuggest(host: String, fallbackBrand: String, query: String, limit: Int, isHub: Boolean, out: MutableList<JSONObject>) {
             val enc = URLEncoder.encode(query, "UTF-8")
             val txt = httpGetText("https://$host/search/suggest.json?q=$enc&resources[type]=product&resources[limit]=$limit") ?: return
@@ -618,17 +662,11 @@ class MainActivity : ComponentActivity() {
             for (i in 0 until prods.length()) {
                 val p = prods.optJSONObject(i) ?: continue
                 val title = p.optString("title", "").trim()
-                if (title.isEmpty() || !isSkincareProduct(title)) continue
+                if (title.isEmpty()) continue
                 val img = normalizeImgUrl(p.optString("image", "").ifEmpty { p.optJSONObject("featured_image")?.optString("url", "") ?: "" })
                 if (img.isEmpty()) continue
                 val vendor = p.optString("vendor", "").trim()
-                val resolvedBrand = if (vendor.isNotEmpty() && !vendor.equals("Clinikally", true) && !vendor.equals("Beauty Barn", true) && !vendor.equals("Sublime Life", true)) {
-                    vendor
-                } else if (!isHub) {
-                    fallbackBrand
-                } else {
-                    title.split(" ").firstOrNull()?.take(20) ?: fallbackBrand
-                }
+                val resolvedBrand = if (vendor.isNotEmpty() && !vendor.equals("Clinikally", true)) vendor else inferBrandFromTitle(title, fallbackBrand)
                 val body = cleanHtml(p.optString("body", ""))
                 val (cat, shape, uses) = inferMeta(title, body)
                 val obj = JSONObject().apply {
@@ -636,40 +674,11 @@ class MainActivity : ComponentActivity() {
                     put("title", title)
                     put("brand", resolvedBrand)
                     put("image", img)
-                    put("description", body.take(360).ifBlank { "$resolvedBrand skincare formulation designed for targeted daily care." })
+                    put("description", body.take(360).ifBlank { "$resolvedBrand skincare formulation." })
                     put("category", cat)
                     put("shape", shape)
                     put("uses", uses)
-                    put("priority", if (isHub) 8 else 12)
-                }
-                out.add(obj)
-            }
-        }
-
-        private fun fetchShopifyProducts(host: String, fallbackBrand: String, limit: Int, isHub: Boolean, out: MutableList<JSONObject>) {
-            val txt = httpGetText("https://$host/products.json?limit=$limit") ?: return
-            val prods = JSONObject(txt).optJSONArray("products") ?: return
-            for (i in 0 until prods.length()) {
-                val p = prods.optJSONObject(i) ?: continue
-                val title = p.optString("title", "").trim()
-                if (title.isEmpty() || !isSkincareProduct(title)) continue
-                val imgs = p.optJSONArray("images")
-                val img = if (imgs != null && imgs.length() > 0) normalizeImgUrl(imgs.optJSONObject(0)?.optString("src", "")) else ""
-                if (img.isEmpty()) continue
-                val vendor = p.optString("vendor", "").trim()
-                val resolvedBrand = if (vendor.isNotEmpty()) vendor else fallbackBrand
-                val body = cleanHtml(p.optString("body_html", ""))
-                val (cat, shape, uses) = inferMeta(title, body)
-                val obj = JSONObject().apply {
-                    put("id", "sp_${host}_${p.optString("id", i.toString())}")
-                    put("title", title)
-                    put("brand", resolvedBrand)
-                    put("image", img)
-                    put("description", body.take(360).ifBlank { "$resolvedBrand skincare formulation designed for targeted daily care." })
-                    put("category", cat)
-                    put("shape", shape)
-                    put("uses", uses)
-                    put("priority", if (isHub) 8 else 12)
+                    put("priority", if (isHub) 14 else 16)
                 }
                 out.add(obj)
             }
