@@ -4119,85 +4119,6 @@
   }
   .cs-lbl { font-size: 12px; font-weight: 700; color: #64748B; }
 
-  /* 5. Luxury Animated Splash Screen */
-  .splash-screen {
-    position: fixed;
-    inset: 0;
-    z-index: 999;
-    background: linear-gradient(155deg, #0C2E2A 0%, #16544D 52%, #247E74 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    transition: opacity 0.55s ease, transform 0.55s ease;
-  }
-  .splash-screen.fade-out {
-    opacity: 0;
-    transform: scale(1.04);
-    pointer-events: none;
-  }
-  .splash-orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(42px);
-    opacity: 0.45;
-  }
-  .splash-orb.orb-1 {
-    width: 260px; height: 260px; top: -60px; right: -40px;
-    background: #5EEAD4;
-    animation: splashFloat 4s ease-in-out infinite alternate;
-  }
-  .splash-orb.orb-2 {
-    width: 240px; height: 240px; bottom: -70px; left: -50px;
-    background: #38BDF8;
-    animation: splashFloat 5s ease-in-out infinite alternate-reverse;
-  }
-  @keyframes splashFloat {
-    from { transform: translate(0, 0) scale(1); }
-    to   { transform: translate(16px, -18px) scale(1.1); }
-  }
-  .splash-center {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-  .splash-emblem {
-    margin-bottom: 18px;
-    animation: heroWinPop 0.8s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
-  }
-  .splash-draw-path {
-    stroke-dasharray: 220;
-    stroke-dashoffset: 220;
-    animation: splashDraw 1.1s ease forwards;
-  }
-  @keyframes splashDraw {
-    to { stroke-dashoffset: 0; }
-  }
-  .splash-brand {
-    font-size: 32px;
-    font-weight: 800;
-    letter-spacing: 5px;
-    color: #FFFFFF;
-    opacity: 0;
-    animation: obFadeUp 0.65s ease 0.25s forwards;
-  }
-  .splash-tagline {
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.8px;
-    color: rgba(255, 255, 255, 0.78);
-    margin-top: 8px;
-    opacity: 0;
-    animation: obFadeUp 0.65s ease 0.45s forwards;
-  }
-  @keyframes obFadeUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
   /* 6. First-Time 5-Screen Onboarding Flow */
   .onboarding-overlay {
     position: fixed;
@@ -4499,4 +4420,244 @@
     font-weight: 600;
     padding: 8px 16px;
     cursor: pointer;
+  }
+
+  /* =========================================================
+     V22: ZERO GREEN GRADIENTS (SOLID COLORS & CLEAN WHITE)
+          + CENTERED 4PX-GRID ONBOARDING INTERFACE
+     ========================================================= */
+
+  /* 1. Replace all green/teal gradients app-wide with crisp solid colors */
+  .week-card {
+    background: #FFFFFF !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  }
+  body.is-night-clock .week-card {
+    background: #F4F7FB !important;
+    border-color: rgba(15, 23, 42, 0.10) !important;
+  }
+  .v-vessel-card.selected {
+    background: #FFFFFF !important;
+  }
+  .ritual-visual-stage {
+    background: #F8FAFC !important;
+    border-color: rgba(15, 23, 42, 0.08) !important;
+  }
+  .absorbing-liquid-progress {
+    background: rgba(15, 23, 42, 0.12) !important;
+  }
+  .glow-capture-card {
+    background: #FFFFFF !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  }
+  .glow-cap-btn {
+    background: #0F172A !important;
+  }
+  .complete-banner,
+  .complete-screen.night-mode .complete-banner {
+    background: #0F172A !important;
+  }
+  .complete-portrait-ring {
+    background: #FFFFFF !important;
+  }
+  .complete-finish-btn {
+    background: #0F172A !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18) !important;
+  }
+  .hero-done-tint {
+    background: rgba(15, 118, 110, 0.42) !important;
+  }
+  .shelf-row-bar-fill {
+    background: #0F172A !important;
+  }
+  .pd-add-btn {
+    background: #0F172A !important;
+  }
+  .mirror-capture-fab {
+    background: #0F172A !important;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.24) !important;
+  }
+  .day-col.is-half .day-circle {
+    background: #F1F5F9 !important;
+  }
+
+  /* 2. Onboarding: Clean Visible White Background + Strict 4px-Grid Centered Layout */
+  .onboarding-overlay {
+    background: #FFFFFF !important;
+  }
+  .ob-progress-dots {
+    gap: 8px !important;
+    padding: calc(var(--safe-top, 16px) + 24px) 24px 16px !important;
+  }
+  .ob-dot {
+    width: 8px !important;
+    height: 8px !important;
+    background: #E2E8F0 !important;
+  }
+  .ob-dot.active {
+    width: 24px !important;
+    background: #0F172A !important;
+  }
+  .ob-dot.done {
+    background: #64748B !important;
+  }
+
+  .ob-step {
+    inset: calc(var(--safe-top, 16px) + 48px) 0 0 0 !important;
+    padding: 24px 24px calc(var(--safe-bottom, 16px) + 24px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 24px !important;
+    text-align: center !important;
+  }
+  .ob-visual-hero {
+    flex: 0 0 auto !important;
+    min-height: 120px !important;
+    margin: 0 !important;
+  }
+  .ob-visual-hero.compact {
+    min-height: 96px !important;
+  }
+  .ob-glow-ring {
+    width: 144px !important;
+    height: 144px !important;
+    background: #F1F5F9 !important;
+  }
+  .ob-glow-ring.ring-2 {
+    width: 192px !important;
+    height: 192px !important;
+    background: #F8FAFC !important;
+  }
+  .ob-hero-icon {
+    width: 88px !important;
+    height: 88px !important;
+    border-radius: 24px !important;
+    background: #FFFFFF !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+  }
+  .ob-cloud-badge {
+    width: 88px !important;
+    height: 88px !important;
+    border-radius: 24px !important;
+    background: #F8FAFC !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: none !important;
+  }
+  .ob-win-ring {
+    width: 88px !important;
+    height: 88px !important;
+    background: #0F172A !important;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.20), 0 0 0 12px #F1F5F9 !important;
+  }
+
+  .ob-copy-block,
+  .ob-copy-block.top-align {
+    width: 100% !important;
+    max-width: 320px !important;
+    margin: 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+  .ob-kicker {
+    font-size: 12px !important;
+    color: #64748B !important;
+    margin: 0 !important;
+  }
+  .ob-title {
+    font-size: 28px !important;
+    line-height: 36px !important;
+    color: #0F172A !important;
+    margin: 0 !important;
+  }
+  .ob-desc {
+    font-size: 14px !important;
+    line-height: 20px !important;
+    color: #64748B !important;
+    margin: 0 !important;
+  }
+
+  /* Goal Slider Step — Centered 4px Grid */
+  .ob-goal-stage {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 320px !important;
+    gap: 16px !important;
+  }
+  .ob-goal-badge {
+    width: 144px !important;
+    height: 144px !important;
+    border-radius: 32px !important;
+    background: #F8FAFC !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: none !important;
+  }
+  .ob-goal-num {
+    color: #0F172A !important;
+  }
+  .ob-goal-quote {
+    min-height: 40px !important;
+    margin: 0 !important;
+  }
+  .ob-slider-card {
+    background: #F8FAFC !important;
+    border-radius: 20px !important;
+    padding: 20px 16px 16px !important;
+    border: 1px solid rgba(15, 23, 42, 0.06) !important;
+    box-shadow: none !important;
+  }
+  .ob-slider-track-wrap {
+    height: 8px !important;
+    margin: 8px 4px 16px !important;
+  }
+  .ob-slider-fill {
+    background: #0F172A !important;
+  }
+  .ob-mark.active {
+    color: #0F172A !important;
+  }
+
+  /* Skin Type Step — Centered Scroll Area with 4px Spacing */
+  .ob-skin-scroll {
+    width: 100% !important;
+    max-width: 344px !important;
+    max-height: 360px !important;
+    flex: 0 1 auto !important;
+    gap: 12px !important;
+    padding: 4px 0 8px !important;
+    text-align: left !important;
+  }
+
+  /* Onboarding Footer & Solid Buttons (Zero Green Gradient) */
+  .ob-footer {
+    width: 100% !important;
+    max-width: 320px !important;
+    margin-top: 8px !important;
+    padding-top: 0 !important;
+  }
+  .ob-cta,
+  .ob-begin-btn {
+    width: 100% !important;
+    height: 56px !important;
+    border-radius: 16px !important;
+    background: #0F172A !important;
+    color: #FFFFFF !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16) !important;
+  }
+  .ob-auth-footer {
+    gap: 12px !important;
+  }
+  .ob-google-btn {
+    height: 56px !important;
+    border-radius: 16px !important;
+    gap: 12px !important;
+  }
+  .ob-skip-btn {
+    padding: 8px 16px !important;
   }

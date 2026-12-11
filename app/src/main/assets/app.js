@@ -2881,16 +2881,9 @@ const OB_GOALS = [
 ];
 
 function initSplashAndOnboarding() {
-  const splash = document.getElementById('splashScreen');
-  setTimeout(() => {
-    if (!state.onboardingDone) {
-      openOnboardingFlow();
-    }
-    if (splash) {
-      splash.classList.add('fade-out');
-      setTimeout(() => { splash.style.display = 'none'; }, 550);
-    }
-  }, 1350);
+  if (!state.onboardingDone) {
+    openOnboardingFlow();
+  }
 }
 
 function openOnboardingFlow() {
