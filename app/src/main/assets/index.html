@@ -10,6 +10,140 @@
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+<!-- ================= V21 LUXURY SPLASH SCREEN (EVERY LAUNCH) ================= -->
+<div class="splash-screen" id="splashScreen">
+  <div class="splash-orb orb-1"></div>
+  <div class="splash-orb orb-2"></div>
+  <div class="splash-center">
+    <div class="splash-emblem">
+      <svg width="54" height="54" viewBox="0 0 64 64" fill="none">
+        <circle cx="32" cy="32" r="28" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+        <path class="splash-draw-path" d="M32 10C32 23 23 32 10 32C23 32 32 41 32 54C32 41 41 32 54 32C41 32 32 23 32 10Z" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" fill="rgba(255,255,255,0.14)"/>
+      </svg>
+    </div>
+    <div class="splash-brand">LUMIÈRE</div>
+    <div class="splash-tagline">Your Daily Skincare Ritual</div>
+  </div>
+</div>
+
+<!-- ================= V21 FIRST-TIME ONBOARDING FLOW (5 SMOOTH SCREENS) ================= -->
+<div class="onboarding-overlay" id="onboardingOverlay">
+  <div class="ob-progress-dots" id="obProgressDots">
+    <span class="ob-dot active"></span>
+    <span class="ob-dot"></span>
+    <span class="ob-dot"></span>
+    <span class="ob-dot"></span>
+    <span class="ob-dot"></span>
+  </div>
+
+  <!-- Step 1: Welcome / Skincare Philosophy -->
+  <div class="ob-step active" id="obStep0">
+    <div class="ob-visual-hero">
+      <div class="ob-glow-ring"></div>
+      <div class="ob-glow-ring ring-2"></div>
+      <div class="ob-hero-icon">
+        <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
+          <path d="M32 8C32 22 22 32 8 32C22 32 32 42 32 56C32 42 42 32 56 32C42 32 32 22 32 8Z" fill="#0F766E" opacity="0.16"/>
+          <path d="M32 11C32 23.5 23.5 32 11 32C23.5 32 32 40.5 32 53C32 40.5 40.5 32 53 32C40.5 32 32 23.5 32 11Z" stroke="#0F766E" stroke-width="2.6" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="ob-copy-block">
+      <div class="ob-kicker">WELCOME TO LUMIÈRE</div>
+      <h1 class="ob-title">Glowing skin isn’t luck.<br/>It’s a daily ritual.</h1>
+      <p class="ob-desc">Build effortless morning protection and evening repair habits with guided timers, hydration tracking, and your personal Skin Mirror.</p>
+    </div>
+    <div class="ob-footer">
+      <button class="btn-primary ob-cta" onclick="nextOnboardingStep(1)">I am ready</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Goal Commitment Slider (7 / 14 / 30 Days) -->
+  <div class="ob-step" id="obStep1">
+    <div class="ob-copy-block top-align">
+      <div class="ob-kicker">COMMITMENT</div>
+      <h1 class="ob-title">Are you committed<br/>to your goal?</h1>
+      <p class="ob-desc">Choose the streak milestone you want to maintain.</p>
+    </div>
+
+    <div class="ob-goal-stage">
+      <div class="ob-goal-badge" id="obGoalBadge">
+        <span class="ob-goal-num" id="obGoalNum">14</span>
+        <span class="ob-goal-unit">Days Streak</span>
+      </div>
+      <div class="ob-goal-quote" id="obGoalQuote">Build visible barrier clarity &amp; lasting rhythm.</div>
+
+      <div class="ob-slider-card">
+        <div class="ob-slider-track-wrap">
+          <div class="ob-slider-fill" id="obGoalFill" style="width:50%;"></div>
+          <input type="range" min="0" max="2" step="1" value="1" class="ob-goal-range" id="obGoalRange" oninput="onOnboardingGoalSlide(this.value)" />
+        </div>
+        <div class="ob-slider-marks">
+          <button class="ob-mark" id="obMark0" onclick="setOnboardingGoalIdx(0)">7 Days</button>
+          <button class="ob-mark active" id="obMark1" onclick="setOnboardingGoalIdx(1)">14 Days</button>
+          <button class="ob-mark" id="obMark2" onclick="setOnboardingGoalIdx(2)">30 Days</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ob-footer">
+      <button class="btn-primary ob-cta" onclick="commitOnboardingGoal()">Commit to Goal</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Skin Type Selection -->
+  <div class="ob-step" id="obStep2">
+    <div class="ob-copy-block top-align">
+      <div class="ob-kicker">PERSONALIZATION</div>
+      <h1 class="ob-title">What’s your skin type?</h1>
+      <p class="ob-desc">We’ll save this to your profile to tailor your experience.</p>
+    </div>
+    <div class="ob-skin-scroll" id="obSkinTypeList"></div>
+    <div class="ob-footer">
+      <button class="btn-primary ob-cta" onclick="saveOnboardingSkinType()">Continue</button>
+    </div>
+  </div>
+
+  <!-- Step 4: Motivational Google Sign In -->
+  <div class="ob-step" id="obStep3">
+    <div class="ob-visual-hero compact">
+      <div class="ob-cloud-badge">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/><polyline points="9 14 11 16 15 12"/></svg>
+      </div>
+    </div>
+    <div class="ob-copy-block">
+      <div class="ob-kicker">CLOUD BACKUP</div>
+      <h1 class="ob-title">Never lose your<br/>hard-earned progress.</h1>
+      <p class="ob-desc">Sign in to safely sync your Day &amp; Night streaks, skincare shelf, and history across devices.</p>
+    </div>
+    <div class="ob-footer ob-auth-footer">
+      <button class="ob-google-btn" onclick="onboardingGoogleSignIn()">
+        <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        <span>Sign in with Google</span>
+      </button>
+      <button class="ob-skip-btn" onclick="nextOnboardingStep(4)">Skip sign in</button>
+    </div>
+  </div>
+
+  <!-- Step 5: You're All Set -->
+  <div class="ob-step" id="obStep4">
+    <div class="ob-visual-hero">
+      <div class="ob-win-ring">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+    </div>
+    <div class="ob-copy-block">
+      <div class="ob-kicker">ALL SET</div>
+      <h1 class="ob-title">You’re all set!</h1>
+      <p class="ob-desc" id="obAllSetSummary">Your 14-day skincare streak goal is locked in. Let’s build your healthiest, clearest skin yet.</p>
+    </div>
+    <div class="ob-footer">
+      <button class="btn-primary ob-cta ob-begin-btn" onclick="finishOnboarding()">Begin Your Journey</button>
+    </div>
+  </div>
+</div>
+
+
 
 
 <div class="toast-banner" id="toastBanner">
@@ -44,7 +178,17 @@
           </div>
           <div class="week-sub" id="homeWeekSub">Phase 1 • Barrier Foundation</div>
         </div>
-        <div class="week-badge" id="homeWeekDoneBadge">0 / 7 Days</div>
+        <div class="week-streak-pills" id="homeWeekStreakPills">
+          <div class="ws-pill am" title="Day Streak">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <span id="homeDayStreakNum">0</span>
+          </div>
+          <div class="ws-pill pm" title="Night Streak">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span id="homeNightStreakNum">0</span>
+          </div>
+        </div>
+        <span id="homeWeekDoneBadge" style="display:none;">0 / 7 Days</span>
       </div>
 
       <div class="week-phase-block" id="weekPhaseDayBlock">
@@ -128,6 +272,16 @@
         <div><div class="stat-val" id="statConsistency">0%</div><div class="stat-lbl">Consistency</div></div>
         <div><div class="stat-val" id="statStreak">0d</div><div class="stat-lbl">Streak</div></div>
       </div>
+      <div class="hist-streak-bar">
+        <div class="hs-pill am">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span>Day Streak: <strong id="histDayStreakVal">0d</strong></span>
+        </div>
+        <div class="hs-pill pm">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span>Night Streak: <strong id="histNightStreakVal">0d</strong></span>
+        </div>
+      </div>
     </div>
     <div class="card">
       <div class="cal-weekdays"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
@@ -150,18 +304,6 @@
         <div class="screen-title">Mirror</div>
         <div class="screen-sub" id="photoCountSub">0 saved photos</div>
       </div>
-    </div>
-
-    <!-- Mirror Studio Overview Card -->
-    <div class="mirror-studio-hero">
-      <div class="mirror-studio-left">
-        <div class="mirror-studio-kicker">SKIN MIRROR STUDIO</div>
-        <div class="mirror-studio-title" id="mirrorStudioTitle">Track Your Glow</div>
-        <div class="mirror-studio-sub" id="mirrorStudioSub">Daily face check-ins reveal barrier progress over time.</div>
-      </div>
-      <button class="mirror-studio-cam" onclick="openCameraOverlay()" aria-label="Capture Photo">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-      </button>
     </div>
 
     <!-- Interactive Before & After Comparison Slider (Auto-shows at 2+ photos) -->
@@ -258,11 +400,17 @@
   </section>
 </div>
 
-<!-- MIRROR FLOATING ACTIONS -->
+<!-- MIRROR FLOATING ACTIONS (Centered Camera + Small Compare on Right) -->
 <div class="mirror-action-bar" id="mirrorActionBar">
-  <button class="btn-primary" style="flex:1.2;height:46px;" onclick="openCameraOverlay()">Capture</button>
-  <button class="btn-secondary" style="flex:1;height:46px;" onclick="openCompareOverlay()">Compare</button>
-  <button class="btn-secondary" style="flex:0.8;height:46px;" onclick="openReelOverlay()">Reel</button>
+  <div class="mirror-fab-cluster">
+    <div class="mirror-fab-spacer"></div>
+    <button class="mirror-capture-fab" onclick="openCameraOverlay()" aria-label="Capture Photo">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </button>
+    <button class="mirror-compare-fab" onclick="openCompareOverlay()" aria-label="Compare Photos" title="Compare">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/><polyline points="8 10 6 12 8 14"/><polyline points="16 10 18 12 16 14"/></svg>
+    </button>
+  </div>
 </div>
 
 <!-- FLOATING WHITE PILL BOTTOM NAV -->
@@ -541,6 +689,36 @@
         <div class="complete-pills-row">
           <div class="c-stat-pill green" id="completeStepsPill">4 of 4 Applied</div>
           <div class="c-stat-pill" id="completeStreakPill">1 Day Streak</div>
+        </div>
+      </div>
+
+      <!-- V21 Animated Day & Night Streak Milestone Card -->
+      <div class="complete-streak-card" id="completeStreakCard">
+        <div class="cs-card-head">
+          <span class="c-section-label">Ritual Streaks</span>
+          <span class="cs-goal-pill" id="completeGoalPill">Goal: 7 Days</span>
+        </div>
+        <div class="cs-grid">
+          <div class="cs-box am" id="completeStreakBoxAM">
+            <div class="cs-ico am">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            </div>
+            <div class="cs-num-wrap">
+              <span class="cs-num" id="completeDayStreakNum">0</span>
+              <span class="cs-plus-badge" id="completeDayPlusBadge">+1</span>
+            </div>
+            <div class="cs-lbl">Day Streak</div>
+          </div>
+          <div class="cs-box pm" id="completeStreakBoxPM">
+            <div class="cs-ico pm">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </div>
+            <div class="cs-num-wrap">
+              <span class="cs-num" id="completeNightStreakNum">0</span>
+              <span class="cs-plus-badge" id="completeNightPlusBadge">+1</span>
+            </div>
+            <div class="cs-lbl">Night Streak</div>
+          </div>
         </div>
       </div>
 
@@ -854,11 +1032,17 @@
     <button class="pill-btn" onclick="closeCompareOverlay()">Close</button>
   </div>
   <div class="mirror-viewport" id="splitViewport">
-    <img id="compareRightImg" class="mirror-img" alt="" />
-    <div class="split-top-layer" id="splitTopLayer"><img id="compareLeftImg" class="mirror-img" alt="" style="max-width:none;" /></div>
-    <div class="split-divider" id="splitDivider"><div class="split-handle">↔</div></div>
+    <img id="compareRightImg" class="mirror-img compare-zoomable" alt="" />
+    <div class="split-top-layer" id="splitTopLayer"><img id="compareLeftImg" class="mirror-img compare-zoomable" alt="" style="max-width:none;" /></div>
+    <div class="split-divider" id="splitDivider"><div class="split-handle" id="splitHandle">↔</div></div>
     <div class="mirror-badge left" id="leftDateBadge">DAY 1</div>
     <div class="mirror-badge right" id="rightDateBadge">TODAY</div>
+  </div>
+  <div class="compare-zoom-bar">
+    <button class="cz-btn" onclick="adjustCompareZoom(-0.4)" aria-label="Zoom out">−</button>
+    <span class="cz-label" id="compareZoomLabel">1.0×</span>
+    <button class="cz-btn" onclick="adjustCompareZoom(0.4)" aria-label="Zoom in">+</button>
+    <button class="cz-reset" onclick="resetCompareZoom()">Reset</button>
   </div>
   <div style="display:flex;gap:12px;">
     <select class="field-select" id="selectLeftPhoto" onchange="renderCompare()" style="flex:1;"></select>
