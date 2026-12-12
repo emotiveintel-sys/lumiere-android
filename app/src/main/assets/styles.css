@@ -4661,3 +4661,429 @@
   .ob-skip-btn {
     padding: 8px 16px !important;
   }
+
+  /* =========================================================
+     V23: FULL-SCREEN STREAK CELEBRATION + CURVED DAY/NIGHT COMPLETION
+          + HERO PHOTO FOCUS (FEEDBACK REMOVED)
+     ========================================================= */
+
+  /* ---- 1. Full-Screen Streak Win Celebration Stage ---- */
+  .streak-win-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 950;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1), transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .streak-win-stage.open {
+    display: flex;
+    opacity: 1;
+    animation: swsEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .streak-win-stage.fade-out {
+    opacity: 0;
+    transform: scale(1.06);
+    pointer-events: none;
+  }
+  @keyframes swsEnter {
+    from { opacity: 0; transform: scale(0.95); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .streak-win-stage.day-mode {
+    background: linear-gradient(170deg, #FFFBF0 0%, #FFF0C8 55%, #FCE0A2 100%);
+    color: #2A1D0D;
+  }
+  .streak-win-stage.night-mode {
+    background: linear-gradient(170deg, #070E1E 0%, #0F1E3A 55%, #172E54 100%);
+    color: #F0F7FF;
+  }
+  .sws-ambient {
+    position: absolute;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    filter: blur(50px);
+    pointer-events: none;
+  }
+  .streak-win-stage.day-mode .sws-ambient {
+    background: radial-gradient(circle, rgba(251, 191, 36, 0.42) 0%, transparent 72%);
+  }
+  .streak-win-stage.night-mode .sws-ambient {
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, transparent 72%);
+  }
+  .sws-sparkles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .sws-dot {
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0;
+    animation: swsTwinkle 2.2s ease-in-out infinite;
+  }
+  @keyframes swsTwinkle {
+    0%, 100% { opacity: 0; transform: scale(0.5); }
+    50%      { opacity: 0.9; transform: scale(1.25); }
+  }
+  .sws-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 24px;
+    gap: 16px;
+  }
+  .sws-phase-kicker {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2.2px;
+    opacity: 0.72;
+  }
+  .sws-emblem-wrap {
+    position: relative;
+    width: 112px;
+    height: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 4px 0;
+  }
+  .sws-pulse-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    animation: swsRingExpand 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  .sws-pulse-ring.r2 { animation-delay: 0.8s; }
+  .streak-win-stage.day-mode .sws-pulse-ring {
+    border: 2px solid rgba(217, 119, 6, 0.32);
+  }
+  .streak-win-stage.night-mode .sws-pulse-ring {
+    border: 2px solid rgba(125, 211, 252, 0.32);
+  }
+  @keyframes swsRingExpand {
+    0%   { transform: scale(0.82); opacity: 0.9; }
+    100% { transform: scale(1.72); opacity: 0; }
+  }
+  .sws-emblem {
+    width: 96px;
+    height: 96px;
+    border-radius: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 2;
+    animation: heroWinPop 0.65s cubic-bezier(0.22, 1.35, 0.36, 1);
+  }
+  .streak-win-stage.day-mode .sws-emblem {
+    background: #FFFFFF;
+    color: #D97706;
+    box-shadow: 0 16px 36px rgba(217, 119, 6, 0.22);
+  }
+  .streak-win-stage.night-mode .sws-emblem {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(186, 230, 253, 0.28);
+    color: #7DD3FC;
+    box-shadow: 0 16px 36px rgba(2, 132, 199, 0.28);
+  }
+
+  /* Rolling Slot Counter (1 -> 2) */
+  .sws-counter-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin: 4px 0;
+  }
+  .sws-slot-window {
+    height: 84px;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+  }
+  .sws-slot-track {
+    display: flex;
+    flex-direction: column;
+    transform: translateY(0);
+    transition: transform 0.85s cubic-bezier(0.22, 1.28, 0.36, 1);
+  }
+  .sws-slot-track.rolled {
+    transform: translateY(-84px);
+  }
+  .sws-slot-num {
+    height: 84px;
+    line-height: 84px;
+    font-size: 76px;
+    font-weight: 900;
+    letter-spacing: -2px;
+  }
+  .sws-plus-chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 800;
+    opacity: 0;
+    transform: translateY(12px) scale(0.6);
+    transition: all 0.55s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+  .streak-win-stage.day-mode .sws-plus-chip {
+    background: #D97706;
+    color: #FFFFFF;
+    box-shadow: 0 8px 20px rgba(217, 119, 6, 0.32);
+  }
+  .streak-win-stage.night-mode .sws-plus-chip {
+    background: #38BDF8;
+    color: #071022;
+    box-shadow: 0 8px 20px rgba(56, 189, 248, 0.36);
+  }
+  .sws-plus-chip.pop {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  .sws-win-title {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+  }
+  .sws-win-sub {
+    font-size: 14px;
+    opacity: 0.72;
+    font-weight: 600;
+  }
+
+  /* ---- 2. Curved Downward Day (Sunny) & Night (Cold) Completion Banner ---- */
+  .complete-screen {
+    background: #F8FAFC !important;
+  }
+  .complete-screen.day-mode {
+    background: #FCFBF7 !important;
+  }
+  .complete-screen.night-mode {
+    background: #F2F6FB !important;
+  }
+
+  .complete-banner {
+    height: 46vh;
+    border-radius: 0 0 50% 50% / 0 0 42px 42px !important;
+    transition: height 0.08s linear, border-radius 0.12s linear, box-shadow 0.25s ease !important;
+    padding: calc(var(--safe-top, 16px) + 12px) 24px 32px !important;
+  }
+  /* Sunny Day Vibe */
+  .complete-screen.day-mode .complete-banner {
+    background: linear-gradient(170deg, #FFFDF5 0%, #FFF2CC 56%, #FDE3A7 100%) !important;
+    box-shadow: 0 12px 32px rgba(217, 119, 6, 0.14);
+  }
+  .complete-screen.day-mode .complete-win-badge {
+    background: #FFFFFF !important;
+    color: #D97706 !important;
+    box-shadow: 0 10px 26px rgba(217, 119, 6, 0.18), 0 0 0 8px rgba(255, 255, 255, 0.45) !important;
+  }
+  .complete-screen.day-mode .complete-congrats {
+    color: #2A1D0D !important;
+  }
+  .complete-screen.day-mode .complete-banner-sub {
+    color: rgba(42, 29, 13, 0.72) !important;
+  }
+  .complete-screen.day-mode .complete-day-accent {
+    color: #B45309 !important;
+  }
+
+  /* Cold Night Vibe */
+  .complete-screen.night-mode .complete-banner {
+    background: linear-gradient(170deg, #070F20 0%, #0F203E 56%, #1A3561 100%) !important;
+    box-shadow: 0 14px 34px rgba(7, 15, 32, 0.28);
+  }
+  .complete-screen.night-mode .complete-win-badge {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border: 1px solid rgba(186, 230, 253, 0.28);
+    color: #7DD3FC !important;
+    box-shadow: 0 10px 26px rgba(2, 132, 199, 0.22), 0 0 0 8px rgba(56, 189, 248, 0.10) !important;
+  }
+  .complete-screen.night-mode .complete-congrats {
+    color: #F0F7FF !important;
+  }
+  .complete-screen.night-mode .complete-banner-sub {
+    color: rgba(224, 242, 254, 0.78) !important;
+  }
+  .complete-screen.night-mode .complete-day-accent {
+    color: #1D4ED8 !important;
+  }
+
+  /* Sky Atmospheric Decor */
+  .complete-sky-decor {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .sky-sun-glow {
+    position: absolute;
+    top: -60px;
+    right: -40px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(251, 191, 36, 0.36) 0%, transparent 70%);
+  }
+  .sky-sun-ring {
+    position: absolute;
+    top: -30px;
+    right: -10px;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 1px solid rgba(217, 119, 6, 0.14);
+  }
+  .sky-moon-glow {
+    position: absolute;
+    top: -60px;
+    right: -40px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, transparent 72%);
+  }
+  .sky-star {
+    position: absolute;
+    border-radius: 50%;
+    background: #E0F2FE;
+    opacity: 0.4;
+    animation: swsTwinkle 2.8s ease-in-out infinite;
+  }
+
+  /* Compact Streak Emblem Pills inside Banner */
+  .complete-mini-streaks {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    position: relative;
+    z-index: 2;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .complete-banner.is-compact .complete-mini-streaks {
+    margin-top: 6px;
+    transform: scale(0.92);
+  }
+  .cms-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .complete-screen.day-mode .cms-pill.am {
+    background: rgba(255, 255, 255, 0.85);
+    color: #B45309;
+  }
+  .complete-screen.day-mode .cms-pill.pm {
+    background: rgba(255, 255, 255, 0.65);
+    color: #475569;
+  }
+  .complete-screen.night-mode .cms-pill.am {
+    background: rgba(255, 255, 255, 0.10);
+    color: #FDE68A;
+  }
+  .complete-screen.night-mode .cms-pill.pm {
+    background: rgba(56, 189, 248, 0.20);
+    color: #E0F2FE;
+  }
+
+  .complete-body {
+    background: transparent !important;
+    padding: 20px 16px 24px !important;
+    gap: 16px !important;
+  }
+  .complete-header-block {
+    padding-bottom: 0 !important;
+  }
+
+  /* ---- 3. MAIN FOCUS: Hero Photo Capture Card ---- */
+  .glow-capture-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 24px 20px;
+    border-radius: 26px;
+    background: #FFFFFF;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+    gap: 8px;
+  }
+  .gch-visual {
+    margin-bottom: 6px;
+  }
+  .gch-cam-ring {
+    width: 76px;
+    height: 76px;
+    border-radius: 24px;
+    background: #F1F5F9;
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  .gch-saved-img {
+    width: 112px;
+    height: 112px;
+    border-radius: 24px;
+    object-fit: cover;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+  }
+  .gch-kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    color: #64748B;
+  }
+  .gch-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #0F172A;
+    letter-spacing: -0.3px;
+  }
+  .gch-sub {
+    font-size: 13.5px;
+    color: #64748B;
+    line-height: 1.45;
+    max-width: 260px;
+    margin-bottom: 8px;
+  }
+  .gch-btn {
+    width: 100%;
+    height: 52px;
+    border-radius: 16px;
+    border: none;
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+    transition: transform 0.16s ease;
+  }
+  .gch-btn:active { transform: scale(0.98); }
+  .gch-btn.saved {
+    background: #F1F5F9;
+    color: #0F172A;
+    box-shadow: none;
+  }
+
+  .complete-footer {
+    background: rgba(248, 250, 252, 0.92) !important;
+  }

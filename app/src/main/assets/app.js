@@ -1343,22 +1343,34 @@ function closeRitualLogger() {
 
 /* Complete Screen + Post-Ritual Face Photo Capture */
 function updatePostRitualPhotoCard() {
+  const card = document.getElementById('postRitualPhotoCard');
   const thumb = document.getElementById('postRitualPhotoThumb');
   const title = document.getElementById('postRitualPhotoTitle');
   const sub = document.getElementById('postRitualPhotoSub');
   const btn = document.getElementById('postRitualPhotoBtn');
+  if (!card || !thumb || !title || !sub || !btn) return;
+
+  // Show photo option ONLY on current day AND ONLY on the first skincare logged today
+  const todayKey = toDateKey(new Date());
+  const targetDate = ritualTargetDateKey || todayKey;
+  const isCurrentDay = (targetDate === todayKey);
+  const alreadyLoggedToday = state.logs.some(l => l.date === todayKey);
+  const shouldShowPhoto = isCurrentDay && !alreadyLoggedToday && ritualCompletedIds.length > 0;
+
+  card.style.display = shouldShowPhoto ? 'flex' : 'none';
+  if (!shouldShowPhoto) return;
 
   if (postRitualPhotoUrl) {
-    thumb.innerHTML = `<img src="${postRitualPhotoUrl}" alt="Today's Glow" />`;
-    title.textContent = 'Glow Photo Saved';
-    sub.textContent = 'Added to your Skin Mirror timeline';
-    btn.textContent = 'Retake';
+    thumb.innerHTML = `<img src="${postRitualPhotoUrl}" class="gch-saved-img" alt="Today's Glow" />`;
+    title.textContent = 'Today\'s Glow Captured';
+    sub.textContent = 'Saved to your Skin Mirror timeline.';
+    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><span>Retake Photo</span>`;
     btn.classList.add('saved');
   } else {
-    thumb.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`;
+    thumb.innerHTML = `<div class="gch-cam-ring"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>`;
     title.textContent = "Capture Today's Glow";
-    sub.textContent = 'Save a face photo to your Skin Mirror';
-    btn.textContent = 'Take Photo';
+    sub.textContent = 'Save your once-a-day face check-in to track real skin progress over time.';
+    btn.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span>Take Today's Photo</span>`;
     btn.classList.remove('saved');
   }
 }
@@ -1369,18 +1381,146 @@ function openPostRitualCamera() {
   openCameraOverlay();
 }
 
+let streakWinTimer = null;
+
+function dismissStreakWinStage() {
+  if (streakWinTimer) {
+    clearTimeout(streakWinTimer);
+    streakWinTimer = null;
+  }
+  const stage = document.getElementById('streakWinStage');
+  if (!stage || !stage.classList.contains('open')) return;
+  stage.classList.add('fade-out');
+  setTimeout(() => {
+    stage.classList.remove('open', 'fade-out', 'night-mode', 'day-mode');
+  }, 460);
+}
+
+function playFullScreenStreakCelebration(isPM, beforeVal, afterVal) {
+  const stage = document.getElementById('streakWinStage');
+  if (!stage) return;
+  if (streakWinTimer) clearTimeout(streakWinTimer);
+
+  stage.classList.remove('fade-out', 'night-mode', 'day-mode');
+  stage.classList.add(isPM ? 'night-mode' : 'day-mode', 'open');
+
+  const kicker = document.getElementById('swsPhaseKicker');
+  const emblem = document.getElementById('swsEmblem');
+  const nBefore = document.getElementById('swsNumBefore');
+  const nAfter = document.getElementById('swsNumAfter');
+  const track = document.getElementById('swsSlotTrack');
+  const plus = document.getElementById('swsPlusChip');
+  const title = document.getElementById('swsWinTitle');
+  const sub = document.getElementById('swsWinSub');
+
+  if (kicker) kicker.textContent = isPM ? 'NIGHT STREAK' : 'DAY STREAK';
+  if (emblem) {
+    emblem.innerHTML = isPM
+      ? `<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`
+      : `<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+  }
+
+  const didIncrement = afterVal > beforeVal;
+  if (nBefore) nBefore.textContent = String(beforeVal);
+  if (nAfter) nAfter.textContent = String(afterVal);
+  if (track) {
+    track.classList.remove('rolled');
+    void track.offsetWidth;
+  }
+  if (plus) plus.classList.remove('pop');
+  if (title) title.textContent = didIncrement ? (isPM ? 'Night Streak Up!' : 'Day Streak Up!') : (isPM ? 'Night Ritual Complete!' : 'Day Ritual Complete!');
+  if (sub) sub.textContent = didIncrement ? `Goal: ${state.goalDays || 14} days • Keep the momentum` : 'Consistency builds radiant skin';
+
+  // Floating celebration particles
+  const spBox = document.getElementById('swsSparkles');
+  if (spBox) {
+    const cols = isPM ? ['#BAE6FD', '#93C5FD', '#E0F2FE', '#FFFFFF'] : ['#F59E0B', '#FBBF24', '#FDE68A', '#FFFFFF'];
+    let sh = '';
+    for (let i = 0; i < 22; i++) {
+      const l = Math.round(6 + Math.random() * 88);
+      const t = Math.round(8 + Math.random() * 76);
+      const sz = Math.round(4 + Math.random() * 6);
+      const dl = (Math.random() * 1.1).toFixed(2);
+      sh += `<span class="sws-dot" style="left:${l}%;top:${t}%;width:${sz}px;height:${sz}px;background:${cols[i % cols.length]};animation-delay:${dl}s;"></span>`;
+    }
+    spBox.innerHTML = sh;
+  }
+
+  // Trigger the rolling number win animation at 750ms
+  if (didIncrement) {
+    setTimeout(() => {
+      if (track) track.classList.add('rolled');
+      if (plus) plus.classList.add('pop');
+      haptic('success');
+      playWaterSound(true);
+    }, 780);
+  }
+
+  // Hold for ~3.4 seconds total, then transition smoothly into the main Complete screen
+  streakWinTimer = setTimeout(() => {
+    dismissStreakWinStage();
+  }, 3400);
+}
+
 function openCompleteScreen() {
   stopRitualAnimation();
   document.getElementById('ritualScreen').classList.remove('open');
   const dayNum = getDaysElapsed() + 1;
-  const isPM = activePhase === 'PM';
+  const isPM = (ritualTargetPhase || activePhase) === 'PM';
   const compEl = document.getElementById('completeScreen');
-  if (compEl) compEl.classList.toggle('night-mode', isPM);
+  if (compEl) {
+    compEl.classList.toggle('night-mode', isPM);
+    compEl.classList.toggle('day-mode', !isPM);
+  }
+
   const congratsEl = document.getElementById('completeCongrats');
   if (congratsEl) congratsEl.textContent = isPM ? 'Night Repair Complete!' : 'Morning Glow Unlocked!';
+  const bSub = document.getElementById('completeBannerSub');
+  if (bSub) bSub.textContent = isPM ? 'Cool overnight cellular recovery locked in' : 'Warm daytime UV barrier & hydration sealed';
+
+  const winBadge = document.getElementById('completeWinBadge');
+  if (winBadge) {
+    winBadge.innerHTML = isPM
+      ? `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`
+      : `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+  }
+
+  // Sky decor: subtle stars for Night, soft sunlit aura for Day
+  const skyEl = document.getElementById('completeSkyDecor');
+  if (skyEl) {
+    if (isPM) {
+      let stars = '';
+      for (let i = 0; i < 16; i++) {
+        const l = Math.round(6 + Math.random() * 88);
+        const t = Math.round(8 + Math.random() * 75);
+        const sz = (1.5 + Math.random() * 2.2).toFixed(1);
+        const dl = (Math.random() * 2.2).toFixed(2);
+        stars += `<span class="sky-star" style="left:${l}%;top:${t}%;width:${sz}px;height:${sz}px;animation-delay:${dl}s;"></span>`;
+      }
+      skyEl.innerHTML = `<div class="sky-moon-glow"></div>${stars}`;
+    } else {
+      skyEl.innerHTML = `<div class="sky-sun-glow"></div><div class="sky-sun-ring"></div>`;
+    }
+  }
+
   document.getElementById('completeDayLabel').textContent = `${isPM ? 'Night Ritual (PM)' : 'Day Ritual (AM)'} • Day ${dayNum}`;
   document.getElementById('completeStepsPill').textContent = `${ritualCompletedIds.length} of ${ritualQueue.length} Applied`;
-  document.getElementById('completeStreakPill').textContent = `${Math.max(1, computeStreak() + (state.logs.some(l => l.date === toDateKey(new Date())) ? 0 : 1))} Day Streak`;
+
+  // Compute Day & Night streaks (before & after this ritual)
+  const amBefore = computePhaseStreak('AM');
+  const pmBefore = computePhaseStreak('PM');
+  const targetPh = getDayPhases(ritualTargetDateKey || toDateKey(new Date()));
+  const didComplete = ritualCompletedIds.length > 0;
+  const amAfter = (didComplete && !isPM && !targetPh.am) ? (amBefore + 1) : amBefore;
+  const pmAfter = (didComplete && isPM && !targetPh.pm) ? (pmBefore + 1) : pmBefore;
+
+  const dMini = document.getElementById('completeDayStreakMini');
+  const nMini = document.getElementById('completeNightStreakMini');
+  if (dMini) dMini.textContent = String(amAfter);
+  if (nMini) nMini.textContent = String(pmAfter);
+
+  const overallAfter = Math.max(1, computeStreak() + (state.logs.some(l => l.date === toDateKey(new Date())) ? 0 : 1));
+  document.getElementById('completeStreakPill').textContent = `${overallAfter} Day Streak`;
 
   const chipRow = document.getElementById('infusedChipRow');
   if (ritualCompletedIds.length) {
@@ -1391,7 +1531,7 @@ function openCompleteScreen() {
         <div class="infused-step-num">${idx + 1}</div>
         <div class="infused-step-meta">
           <div class="infused-step-name">${p.name}</div>
-          <div class="infused-step-sub">${p.sub || 'Applied'}</div>
+          <div class="infused-step-sub">${p.brand || p.sub || 'Applied'}</div>
         </div>
         <div class="infused-step-check">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -1402,57 +1542,19 @@ function openCompleteScreen() {
     chipRow.innerHTML = `<div style="font-size:13px;color:var(--ink-3);padding:8px 0;">All steps were skipped this session.</div>`;
   }
 
-  const bSub = document.getElementById('completeBannerSub');
-  if (bSub) bSub.textContent = isPM ? 'Overnight cellular recovery locked in' : 'Morning UV barrier & hydration sealed';
-
-  // Calculate before & after Day/Night streaks for winning animation
-  const amBefore = computePhaseStreak('AM');
-  const pmBefore = computePhaseStreak('PM');
-  const targetPh = getDayPhases(ritualTargetDateKey || toDateKey(new Date()));
-  const didComplete = ritualCompletedIds.length > 0;
-  const amAfter = (didComplete && !isPM && !targetPh.am) ? (amBefore + 1) : amBefore;
-  const pmAfter = (didComplete && isPM && !targetPh.pm) ? (pmBefore + 1) : pmBefore;
-
-  const gPill = document.getElementById('completeGoalPill');
-  if (gPill) gPill.textContent = `Goal: ${state.goalDays || 14} Days`;
-
-  const dNum = document.getElementById('completeDayStreakNum');
-  const nNum = document.getElementById('completeNightStreakNum');
-  const dBox = document.getElementById('completeStreakBoxAM');
-  const nBox = document.getElementById('completeStreakBoxPM');
-  const dPlus = document.getElementById('completeDayPlusBadge');
-  const nPlus = document.getElementById('completeNightPlusBadge');
-
-  if (dNum) dNum.textContent = String(amBefore);
-  if (nNum) nNum.textContent = String(pmBefore);
-  if (dBox) dBox.classList.remove('streak-boost');
-  if (nBox) nBox.classList.remove('streak-boost');
-  if (dPlus) dPlus.classList.remove('show');
-  if (nPlus) nPlus.classList.remove('show');
-
   updatePostRitualPhotoCard();
-  selectMood(1);
-  const compScreen = document.getElementById('completeScreen');
-  compScreen.classList.add('open');
+  compEl.classList.add('open');
   initCompleteCollapseScroll();
   spawnWinConfetti();
   haptic('success');
   playWaterSound(true);
 
-  // Trigger celebratory streak increment animation shortly after entering Complete screen
-  setTimeout(() => {
-    if (amAfter > amBefore && dNum && dBox) {
-      dBox.classList.add('streak-boost');
-      dNum.textContent = String(amAfter);
-      if (dPlus) dPlus.classList.add('show');
-      haptic('success');
-    } else if (pmAfter > pmBefore && nNum && nBox) {
-      nBox.classList.add('streak-boost');
-      nNum.textContent = String(pmAfter);
-      if (nPlus) nPlus.classList.add('show');
-      haptic('success');
-    }
-  }, 520);
+  // Launch full-screen streak win celebration for 3.4s if steps were completed
+  if (didComplete) {
+    const bVal = isPM ? pmBefore : amBefore;
+    const aVal = isPM ? pmAfter : amAfter;
+    playFullScreenStreakCelebration(isPM, bVal, aVal);
+  }
 }
 
 let completeScrollBound = false;
@@ -1461,24 +1563,29 @@ function initCompleteCollapseScroll() {
   const banner = document.getElementById('completeBanner');
   if (!scrollArea || !banner) return;
   scrollArea.scrollTop = 0;
-  const maxH = Math.round(window.innerHeight * 0.48);
-  const minH = Math.round(window.innerHeight * 0.25);
+  const maxH = Math.round(window.innerHeight * 0.46);
   const spacer = document.getElementById('completeScrollSpacer');
-  if (spacer) spacer.style.height = (maxH - 22) + 'px';
+  if (spacer) spacer.style.height = (maxH - 12) + 'px';
   banner.style.height = maxH + 'px';
+  banner.style.borderBottomLeftRadius = '50% 42px';
+  banner.style.borderBottomRightRadius = '50% 42px';
+  banner.style.setProperty('--collapse-p', '0');
   banner.classList.remove('is-compact');
 
   if (!completeScrollBound) {
     completeScrollBound = true;
     scrollArea.addEventListener('scroll', () => {
-      const mH = Math.round(window.innerHeight * 0.48);
+      const mH = Math.round(window.innerHeight * 0.46);
       const nH = Math.round(window.innerHeight * 0.25);
       const y = scrollArea.scrollTop;
       const nextH = Math.max(nH, mH - y);
-      banner.style.height = nextH + 'px';
       const progress = Math.min(1, Math.max(0, (mH - nextH) / Math.max(1, mH - nH)));
+      banner.style.height = nextH + 'px';
+      const curveY = Math.round(42 - progress * 20);
+      banner.style.borderBottomLeftRadius = `50% ${curveY}px`;
+      banner.style.borderBottomRightRadius = `50% ${curveY}px`;
       banner.style.setProperty('--collapse-p', progress.toFixed(3));
-      banner.classList.toggle('is-compact', progress > 0.65);
+      banner.classList.toggle('is-compact', progress > 0.62);
     }, { passive: true });
   }
 }
@@ -1486,26 +1593,21 @@ function initCompleteCollapseScroll() {
 function spawnWinConfetti() {
   const box = document.getElementById('completeConfetti');
   if (!box) return;
-  const colors = ['#A7F3D0', '#FDE68A', '#BAE6FD', '#FFFFFF', '#5EEAD4'];
+  const isPM = (ritualTargetPhase || activePhase) === 'PM';
+  const colors = isPM ? ['#BAE6FD', '#93C5FD', '#E0F2FE', '#FFFFFF'] : ['#F59E0B', '#FBBF24', '#FDE68A', '#FFFFFF'];
   let html = '';
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 16; i++) {
     const left = Math.round(8 + Math.random() * 84);
     const delay = (Math.random() * 0.45).toFixed(2);
     const dur = (1.6 + Math.random() * 1.1).toFixed(2);
-    const size = Math.round(5 + Math.random() * 5);
+    const size = Math.round(4 + Math.random() * 5);
     const col = colors[i % colors.length];
     html += `<span class="confetti-dot" style="left:${left}%;width:${size}px;height:${size}px;background:${col};animation-delay:${delay}s;animation-duration:${dur}s;"></span>`;
   }
   box.innerHTML = html;
 }
 
-function selectMood(idx) {
-  selectedMoodIdx = idx;
-  haptic('light');
-  for (let i = 0; i < 3; i++) {
-    document.getElementById('moodBtn' + i).classList.toggle('selected', i === idx);
-  }
-}
+function selectMood() {}
 
 function finishAndCloseRitual() {
   if (ritualCompletedIds.length > 0) {
@@ -1524,7 +1626,7 @@ function finishAndCloseRitual() {
       return pr ? { id: pr.id, name: pr.name, brand: pr.brand || pr.sub || 'Skincare', imageUrl: pr.imageUrl || '' } : null;
     }).filter(Boolean);
 
-    const feelScore = selectedMoodIdx === 0 ? 45 : selectedMoodIdx === 1 ? 75 : 96;
+    const feelScore = 88;
     state.logs.push({
       id: 'log_' + Date.now(),
       date: targetDate,
